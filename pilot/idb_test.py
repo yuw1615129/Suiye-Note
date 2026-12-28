@@ -27,6 +27,7 @@ with sync_playwright() as p:
   assert q.evaluate("k=>append(k.slice(10),{body:'追加',time:Date.now(),id:'idb-sample'})",key)
   wait_state(t,"NoteDB.getItem(prefix+current.id).includes('追加')")
   def denied(reason):
+   t.bring_to_front()
    t.click('#safety');t.click('#storageTools summary')
    t.once('dialog',lambda d:d.accept())
    t.click('#switchStore')

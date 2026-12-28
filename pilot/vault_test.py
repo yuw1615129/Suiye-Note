@@ -9,6 +9,7 @@ with sync_playwright() as p:
  t.once('dialog',lambda d:d.accept())
  t.set_input_files('#file',dict(name='old.json',mimeType='application/json',buffer=json.dumps(payload).encode()))
  t.wait_for_selector('#sources a[href="https://example.org/"]')
+ wait_state(t,"body.value==='legacy body'&&current.time===12345")
  assert t.evaluate("body.value==='legacy body'&&current.time===12345")
  t.click('#safety')
  with t.expect_download() as dl:t.click('#copies button')

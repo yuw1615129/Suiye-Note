@@ -9,6 +9,7 @@ from hashlib import sha256
 if not __debug__:raise RuntimeError('Tests require assertions')
 import argparse
 areas={
+ 'ci_ready':'diag_retention_test diag_test fixes_test idb_test multi_project_test sharing_test skills_test vault_test',
  'check107':'live_quote_test context_test chat_layout_test research_flow_test ai_delivery_test',
  'check106':'context_test chat_layout_test research_flow_test ai_delivery_test',
  'check105':'research_flow_test chat_layout_test context_test chat_test flow_test',

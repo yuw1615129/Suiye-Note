@@ -1,4 +1,4 @@
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright,expect
 from pathlib import Path
 import json
 with sync_playwright() as p:
@@ -66,7 +66,7 @@ with sync_playwright() as p:
  t.click('#managePrompt summary')
  t.once('dialog',lambda d:d.accept())
  t.click('#removePrompt')
- assert '主题分类' not in t.inner_text('#recipe')
+ expect(t.locator('#recipe')).not_to_contain_text('主题分类')
  t.evaluate("change('变更后正文')")
  t.click('#copyPacket')
  assert '已变化' in t.inner_text('#recipeError')

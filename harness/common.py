@@ -12,6 +12,11 @@ def start(p):
  url='chrome-extension://'+ext+'/index.html'
  t.goto(url)
  t.wait_for_selector('nav button')
+ # The workspace DOM can be ready before Chrome attaches the extension worker.
+ worker_url='chrome-extension://'+ext+'/worker.js'
+ if not any(w.url==worker_url for w in c.service_workers):
+  with c.expect_event('serviceworker',predicate=lambda w:w.url==worker_url,timeout=10000):
+   t.evaluate("()=>{void chrome.runtime.sendMessage({type:'testWorkerReady'}).catch(()=>{})}")
  return c,t,url,errors
 
 def wait_state(page, expression, timeout_ms=2500):

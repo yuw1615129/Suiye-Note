@@ -18,7 +18,7 @@ with sync_playwright() as p:
   t.evaluate("ids=>ids.forEach((k,i)=>localStorage.setItem('suiye.project.v1.'+k,'组'+i))",ids)
   t.click('#add')
   t.click('#research summary')
-  assert t.locator('.groupFilter').count()==2
+  expect(t.locator('.groupFilter')).to_have_count(2)
   t.locator('.groupFilter').first.check()
   expect(t.locator('#research select option')).to_have_count(2)
   t.locator('.groupFilter').last.check()
