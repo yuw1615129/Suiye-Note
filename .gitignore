@@ -1,0 +1,8 @@
+node_modules/
+screenshots/
+__pycache__/
+/*.zip
+/*.png
+/*.log
+/dist/
+/archive/

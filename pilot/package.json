@@ -1,0 +1,18 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vue-tsc --noEmit && vite build && vite build --mode workspace && vite build --mode editor && vite build --mode recall",
+    "verify": "python -X utf8 verify.py",
+    "package": "npm run verify && python -X utf8 export_candidate.py"
+  },
+  "dependencies": {
+    "@vitejs/plugin-vue": "6.1.2",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "vue": "3.5.48",
+    "vue-tsc": "3.4.4"
+  },
+  "version": "1.1.0",
+  "license": "MPL-2.0"
+}

@@ -1,0 +1,136 @@
+#pilot { display:contents }
+button,select,textarea { border-radius:var(--control-radius); border-color:var(--border); min-height:34px }
+button:focus-visible,select:focus-visible,textarea:focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+.main { background:var(--accent) }
+.main:hover { background:var(--accent-hover) }
+small,label,#pageHint { color:var(--muted) }
+article { border-radius:var(--card-radius); background:var(--surface) }
+#pending button { max-width:100%; overflow-wrap:anywhere }
+#status { min-height:1.6em }
+#views [aria-pressed=true] { color:var(--accent) }
+
+.feedHelp{color:var(--muted);text-align:center;font-size:13px;padding:12px;line-height:1.8;overflow-wrap:anywhere}
+
+#pageRecall{margin:0 16px 10px;color:var(--accent);background:#f2efff;border:1px solid #ded7fa;font-size:13px}
+#pageRecall:hover{background:#e8e2ff}
+
+#closePanel{font-size:19px;padding:3px 7px;margin-left:3px}
+
+.clipActions{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.clipActions button{font-size:12px;padding:4px 6px}.clipActions .removeClip{margin-left:auto;color:#af3341}
+
+.captureTools button{white-space:nowrap}
+#floatToggle[aria-pressed=true]{background:#eeeaff;color:#5035be}
+#toggle{font-size:12px;padding:4px 8px;margin-bottom:5px}
+#quickMaterial{padding:9px 14px;background:#f1edff;overflow-wrap:anywhere}
+
+.sideModes{display:flex;padding:0 14px;gap:6px}
+.sideModes button{flex:1;font-size:13px;padding:4px}
+#lightEditor,#sideTree{display:flex;flex-direction:column;align-items:stretch;gap:9px;flex:1;min-height:0;overflow:auto}
+#panelEdit{flex:1;min-height:120px;resize:none}
+
+#pending:empty{display:none}
+#pending:not(:empty){min-height:85px;overflow:auto}
+#pending article{padding:8px;background:#fff8eb}
+#pending b{font-size:13px}
+#quickHighlight{margin:0 14px 8px}
+#views button{font-size:13px;white-space:nowrap}
+#pilot>section{padding:9px 13px}
+#pilot>header{gap:4px;padding:10px 13px}
+#pilot>header button{font-size:13px;padding:6px}
+#pilot>header #closePanel{font-size:18px}
+#pilot>footer{padding:8px 12px}
+@media(max-width:360px),(max-height:680px){
+ #pilot button{padding:4px 6px;font-size:12px}
+ #pilot #views{margin:4px 10px}
+ #pilot #count{font-size:11px}
+ #pilot>header b{font-size:15px}
+ #pilot .bar{gap:4px;padding:6px 10px}
+ #pilot .clipActions{gap:2px}
+}
+
+.pageRecallRow{display:flex;align-items:stretch;gap:6px;margin:6px 14px}
+.pageRecallRow #pageRecall,.pageRecallRow #quickHighlight{margin:0;padding:5px;font-size:12px}
+.pageRecallRow #pageRecall{flex:1}
+#panelDialog footer{padding:12px 0 0}
+#panelDialog footer button{width:auto;margin:0}
+
+.siteGrant{font-size:12px;overflow-wrap:anywhere;color:#594e82}.siteGrant summary{cursor:pointer}
+
+.personal{border-left:3px solid #ab9cde;background:#f7f5ff;padding:7px;color:#51457b}
+.sideModes button{border:none;background:transparent;min-height:27px}
+.sideModes button[aria-pressed=true]{font-weight:600;color:#5333ba}
+#pilot>footer{display:flex;align-items:center;gap:6px}
+#pilot>footer textarea{height:46px}
+#pilot>footer #add{width:auto;white-space:nowrap}
+#pilot #views{margin:4px 12px}
+#pilot .bar{padding:6px 14px}
+
+#panelEdit{display:block;overflow:hidden;background:white;border:1px solid #ddd8ef;border-radius:9px}
+#panelEdit .cm-editor{height:100%}
+#panelEdit :is(.cm-editor,.cm-content,.cm-line){gap:0;align-items:stretch}
+#panelEdit .cm-content{display:block}
+#panelEdit .selectionBar{flex-wrap:wrap;max-width:90vw}
+#panelEdit .cm-scroller{display:flex;align-items:flex-start;overflow:auto}
+#panelEdit .cm-content{min-height:100%;padding:9px;font:15px/1.7 system-ui}
+#pilot .compactTools{flex-wrap:wrap;gap:3px}
+#pilot .compactTools button{padding:4px 8px}
+
+#pilot .editPersonal{display:block;width:100%;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
+
+#pilot #views{flex-shrink:0;margin:6px 10px}
+#pilot #views button{transition:background .16s,color .16s;border-bottom:2px solid transparent}
+#pilot #views [aria-pressed=true]{border-bottom-color:#7650dc;color:#5736b2;font-weight:600}
+#pilot>footer textarea{height:78px;min-height:52px;max-height:55vh;resize:vertical}
+.clipActions summary{cursor:pointer;font-size:12px;padding:5px}
+
+#pilot .thoughtArea{flex:1;min-width:0}
+#pilot #thoughtGrip{width:100%;height:13px;min-height:13px;display:block;padding:0;border:0;cursor:ns-resize;touch-action:none;background:linear-gradient(#bdb5d4,#bdb5d4) center/42px 4px no-repeat}
+#panelEdit .heading{font-size:1.1em;font-weight:bold}
+#panelEdit .quotation{background:#f6f3ff;border-left:3px solid #ac98e8}
+#panelEdit .cm-content .cm-line{display:block}
+
+#pilot .inlineNote textarea{display:block;margin-bottom:6px}
+@media(max-height:680px){
+ #pilot>header,#pilot>section,#pilot>footer,#pilot>.bar{padding-block:4px}
+ #pilot #views{margin-bottom:4px}
+ #pilot>footer textarea{max-height:28vh}
+ #pilot>main{min-height:64px}
+}
+
+#lightEditor .editorBody{display:contents}
+#pilot .quickCapture{display:flex;align-items:center;gap:5px;padding:2px 12px;font-size:12px}
+.quickCapture button{flex:none;padding:3px 7px}
+.quickCapture span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lightEditor #sideTree button{text-align:left}
+
+#pilot:has(#lightEditor:not([style*="display: none"]))>header{padding-block:3px}
+#pilot:has(#lightEditor:not([style*="display: none"])) #views{margin-block:1px;padding:2px}
+#pilot:has(#lightEditor:not([style*="display: none"])) #views button{padding:2px;min-height:29px}
+#pilot #lightEditor{gap:4px;padding:3px 10px 5px}
+#pilot #lightEditor :is(.compactTools,.docBar){flex-wrap:nowrap;gap:4px;flex:none}
+#pilot #lightEditor :is(.compactTools,.docBar) :is(button,select){padding:3px 5px;min-height:29px;font-size:13px;white-space:nowrap}
+#pilot #lightEditor #sideSize{flex:0 0 52px}
+#saveSide{margin-left:auto;color:#4b4680}
+#pilot #panelEdit .cm-content{font-size:var(--edit-size)}
+#pilot .inlineNote textarea{max-height:60vh;resize:vertical}
+#pilot #brush[aria-pressed=true]{background:#6346c9;color:white}
+
+#pilot #panelEdit .cm-content{font-family:var(--edit-font);line-height:var(--edit-spacing)}
+#pilot .headingRow button[aria-current]{background:#eee8ff;color:#5639a6;font-weight:bold}
+#markPrefs:not([open]){float:right}
+#markPrefs[open]{margin-bottom:8px}
+#markPrefs summary{font-weight:600;color:var(--accent)}
+#markPrefs label{margin-block:6px}
+
+#matches article.markFocus{outline:2px solid var(--accent);outline-offset:-2px;background:#f6f3ff}
+#matches .markThought{display:block;margin-top:8px;color:var(--accent)}
+
+dialog.promptBox{width:min(440px,92vw);max-height:90vh;overflow:auto;padding:18px;border:1px solid #ddd8ef;border-radius:16px;color:#29253e;background:white;box-sizing:border-box}
+.promptBox form,.promptBox label{display:grid;gap:8px;margin:0;min-width:0}
+.promptBox form{gap:14px}
+.promptBox header,.promptBox footer{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.promptBox :is(input,textarea,select){box-sizing:border-box;width:100%;min-width:0;border:1px solid #dcd8eb;border-radius:8px;padding:8px;font:inherit}
+.promptBox textarea{resize:vertical;min-height:100px;line-height:1.6}
+.promptBox output{color:#925002;overflow-wrap:anywhere}
+.promptBox [type=submit]{background:#6249c5;color:white;border-radius:9px;padding:8px 12px}
+.promptBox::backdrop{background:#20183645}

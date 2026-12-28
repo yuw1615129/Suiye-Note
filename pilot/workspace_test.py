@@ -1,0 +1,78 @@
+from playwright.sync_api import sync_playwright,expect
+from harness.common import start
+from pathlib import Path
+with sync_playwright() as p:
+ c,t,url,errors=start(p)
+ try:
+  expect(t.locator('#library')).to_have_attribute('data-v-app','')
+  expect(t.locator('header.top')).to_have_attribute('data-v-app','')
+  def check_label():
+   assert t.evaluate('''()=>{
+    const x=id=>{
+     const node=el(id).lastChild,r=document.createRange()
+     r.selectNodeContents(node)
+     return r.getBoundingClientRect().left
+    }
+    return Math.abs(x('backup')-x('import'))<1
+   }''')
+  check_label()
+  t.locator('nav button').filter(has_text='本周阅读清单').click()
+  expect(t.locator('nav [aria-current=true]')).to_contain_text('本周阅读清单')
+  version=t.evaluate('chrome.runtime.getManifest().version')
+  expect(t.locator('#library header small').first).to_have_text(version)
+  assert t.evaluate('makeBackup(true).data.appVersion')==version
+  t.screenshot(path='screenshots/workspace.png')
+  t.fill('#search','zzzzz-empty')
+  expect(t.locator('#emptyLibrary')).to_contain_text('没有匹配')
+  t.click('#clearLibrary')
+  expect(t.locator('#search')).to_have_value('')
+  expect(t.locator('[data-mode="6"]')).to_be_hidden()
+  expect(t.locator('#pendingNotes')).to_have_text('0')
+  t.select_option('#filter',index=6)
+  expect(t.locator('#assignProject')).to_be_visible()
+  t.click('#assignProject')
+  expect(t.locator('#projectName')).to_be_focused()
+  t.fill('#projectName','调研')
+  t.click('#projectForm button')
+  expect(t.locator('#memoryNotice')).to_contain_text('已关联项目')
+  t.click('#closeMemory')
+  expect(t.locator('nav button')).to_have_count(1)
+  expect(t.locator('[data-mode="6"]')).to_be_visible()
+  t.click('[data-mode="4"]')
+  expect(t.locator('[data-mode="4"]')).to_have_attribute('aria-pressed','true')
+  expect(t.locator('[data-mode="6"]')).to_be_visible()
+  t.click('[data-mode="4"]')
+  expect(t.locator('nav button')).to_have_count(4)
+  for w in (1320,1024,760,390):
+   t.set_viewport_size({'width':w,'height':780})
+   assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  t.set_viewport_size({'width':960,'height':780})
+  t.click('#assist')
+  expect(t.locator('#aiBackdrop')).to_be_visible()
+  assert t.evaluate("!document.querySelector('main').inert && !el('library').inert")
+  t.fill('#question','保留草稿')
+  t.click('#memoryAI')
+  t.keyboard.press('Escape')
+  expect(t.locator('#memoryDialog')).to_be_hidden()
+  expect(t.locator('#aiBackdrop')).to_be_visible()
+  t.keyboard.press('Escape')
+  expect(t.locator('#assist')).to_be_focused()
+  t.click('#assist')
+  expect(t.locator('#question')).to_have_value('保留草稿')
+  t.locator('nav button').last.click()
+  expect(t.locator('#assistant')).to_be_hidden()
+  assert t.evaluate("!document.querySelector('main').inert && !el('library').inert")
+  t.click('#assist')
+  t.set_viewport_size({'width':1024,'height':780})
+  expect(t.locator('#aiBackdrop')).to_be_hidden()
+  if t.locator('#assistant').is_hidden():t.click('#assist')
+  assert t.evaluate("el('sources').getBoundingClientRect().right<=el('assistant').getBoundingClientRect().left")
+  t.goto(Path('ext/index.html').resolve().as_uri())
+  t.wait_for_selector('nav button',state='attached')
+  assert version in t.title() and t.evaluate('makeBackup(true).data.appVersion')==version and not errors,errors
+  t.click('#add')
+  t.evaluate("change('测试备份提醒');save()")
+  expect(t.locator('#backup')).to_have_text('导出备份 · 建议备份')
+  check_label()
+  print('Vue library, selected row, empty search, widths and file mode passed')
+ finally:c.close()

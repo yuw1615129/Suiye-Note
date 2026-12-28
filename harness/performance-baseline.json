@@ -1,0 +1,29 @@
+{
+  "extraNotes": 500,
+  "finalCharacters": 100830,
+  "insertCalls": 30,
+  "before": {
+    "medianMs": 6.7,
+    "p95Ms": 12.5,
+    "noteSetItem": 30,
+    "listMs": [
+      8,
+      6,
+      8,
+      6,
+      6
+    ]
+  },
+  "after": {
+    "medianMs": 5.8,
+    "p95Ms": 7.8,
+    "noteSetItem": 1,
+    "listMs": [
+      0,
+      1,
+      0,
+      0,
+      0
+    ]
+  }
+}

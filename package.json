@@ -1,0 +1,17 @@
+{
+  "private": true,
+  "scripts": {
+    "verify": "npm --prefix pilot run verify",
+    "package": "npm --prefix pilot run package"
+  },
+  "dependencies": {
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-markdown": "6.5.3",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.5",
+    "esbuild": "0.28.2"
+  },
+  "version": "1.1.0",
+  "license": "MPL-2.0"
+}

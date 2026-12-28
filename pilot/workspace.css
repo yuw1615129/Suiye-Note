@@ -1,0 +1,234 @@
+#library .quickFilters{display:flex;gap:3px;background:#efedf7;padding:3px;border-radius:11px}
+#library .quickFilters button{flex:1 0 auto;padding:4px 2px;font-size:12px;color:var(--muted);border-radius:8px}
+#library .quickFilters button[aria-pressed=true]{color:var(--accent);background:white;box-shadow:0 1px 3px #2921441a;font-weight:600}
+#emptyLibrary{overflow:auto}
+#emptyHint{display:block;margin-bottom:10px}
+#emptyLibrary button{color:var(--accent);font-size:13px}
+#library nav:empty:after{display:none}
+#library nav:empty{flex:0;min-height:0}
+#emptyLibrary{flex:1;padding:20px 6px;text-align:center;color:var(--muted)}
+#library #search{border:1px solid var(--border);background:var(--surface);border-radius:var(--control-radius)}
+#library .noteRow button{border-radius:var(--card-radius);padding:8px 12px;margin-bottom:3px}
+#library .noteRow button:not(.on):hover{background:#f1effa}
+#library .noteRow .on{background:#ebe7ff;border-color:#d6cff9;box-shadow:inset 3px 0 var(--accent)}
+#library .noteRow small{color:var(--muted)}
+#library .noteRow small:last-child{font-size:11px}
+#library :focus-visible,.top :focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#library .primary{background:var(--accent)}
+#library .primary:hover{background:var(--accent-hover)}
+
+#library .noteRow span{margin-bottom:2px}
+#library .noteRow small{margin-top:2px}
+dialog.workspaceDialog{max-width:calc(100vw - 24px);max-height:90dvh;overflow:auto;padding:20px 22px;border:1px solid var(--border);border-radius:18px;background:var(--surface);color:#29243e;box-shadow:0 20px 64px #23174730}
+.workspaceDialog::backdrop{background:#211a3947}
+.workspaceDialog .dialogHeading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;position:sticky;top:-20px;background:var(--surface);padding:6px 0 10px;border-bottom:1px solid var(--border);z-index:2}
+.workspaceDialog .dialogHeading h2{margin:0;font-size:20px;font-weight:650}
+.workspaceDialog .dialogHeading button{width:34px;height:34px;display:grid;place-items:center;padding:0!important;background:#f4f1ff;color:var(--accent);font-size:21px;line-height:1;border-radius:var(--control-radius)}
+.workspaceDialog :is(input,textarea,select,button){max-width:100%;min-width:0;box-sizing:border-box}
+.workspaceDialog :is(input,textarea,select,button,summary):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.workspaceDialog :is(small,p,label,button){overflow-wrap:anywhere}
+.workspaceDialog :is(input,textarea,select){accent-color:var(--accent)}
+.workspaceDialog button.primary{background:var(--accent)}
+.workspaceDialog button.primary:hover{background:var(--accent-hover)}
+.workspaceDialog [aria-invalid=true]{border-color:#ad3541!important}
+#memoryDialog .memoryIntro{background:#f5f3ff;padding:10px 12px;border-radius:var(--control-radius);line-height:1.65;color:var(--muted)}
+#memoryDialog #memoryNotice{flex:1;min-width:100px}
+#vault .diagBar{gap:8px}
+#vault .diagBar select{max-width:100%}
+#vault #diagRows{overflow-wrap:anywhere}
+#backupDialog .dialogActions{display:flex;flex-wrap:wrap}
+@media(max-width:480px){
+ dialog.workspaceDialog{padding:12px;max-height:92dvh}
+ .workspaceDialog .dialogHeading{top:-12px}
+ .workspaceDialog .dialogHeading h2{font-size:18px}
+ #memoryDialog header,.workspaceDialog .sourceActions{flex-wrap:wrap;gap:6px}
+ #memoryDialog .memoryRow{gap:6px}
+ #vault .diagBar{gap:5px}
+ #vault .diagBar button{font-size:12px}
+}
+#assistant #aiModes{border:1px solid var(--border);background:#f0edf9}
+#assistant #tasks button,#assistant #editTasks button{border:1px solid var(--border);border-radius:var(--control-radius);background:var(--surface);padding:9px 5px;text-align:center;font-size:13px}
+#assistant #editTasks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;width:100%}
+#assistant :is(#tasks,#editTasks) button:hover{border-color:#bfafea;background:#f6f3ff;color:var(--accent-hover)}
+#assistant :is(button,select,textarea):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#assistant #warning:not(:empty){background:#fff4df;color:#804817;border-radius:9px;padding:8px 10px;line-height:1.5}
+#assistant .suggestion{display:grid;gap:8px;min-width:0;grid-template-columns:minmax(0,1fr)}
+#assistant .suggestion strong{font-size:13px;color:var(--muted)}
+#assistant .suggestion .editText{margin:0 0 6px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+#assistant .suggestion .editNew{background:#f0faf6;color:#185b44;border:1px solid #c7eada}
+#assistant .editButtons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#assistant .editButtons button{padding:9px 5px;border-radius:var(--control-radius)}
+#assistant .editButtons button:not(.primary){background:#f3f1fa}
+#aiDialog #packet{overflow-wrap:anywhere;white-space:pre-wrap}
+#aiDialog #composer,#aiDialog .provider,#aiDialog .apiFields label{min-width:0}
+#aiDialog .provider>label[for=key]{font-size:13px;color:var(--muted)}
+#aiDialog .provider>header{bottom:-20px;border-top:1px solid var(--border);padding:10px 0 6px}
+#aiDialog .provider>header button{min-height:34px}
+@media(max-width:480px){
+ #aiDialog .apiFields{display:grid;grid-template-columns:minmax(0,1fr)}
+ #aiDialog .provider>header{bottom:-12px}
+ #aiDialog header,#aiDialog #managePrompt div{flex-wrap:wrap;gap:6px}
+ #aiDialog #sizeInfo{white-space:normal}
+}
+/* Keep confirmation after the credential field, including small viewports. */
+#aiDialog .provider>header{position:static;padding-bottom:0}
+#aiDialog #composer:has(#recipe:disabled) :is(label[for=recipe],#recipe,#recipeHint){display:none}
+#aiDialog #memoryHint{margin-bottom:8px}
+#aiDialog .dialogHeading{top:-16px}
+#aiDialog #packet{scrollbar-width:thin}
+#aiDialog #packet:focus-visible{outline:2px solid var(--accent)}
+@media(max-width:480px){#aiDialog.workspaceDialog{padding:12px}#aiDialog .dialogHeading{top:-12px}}
+
+#assistant .intro{background:#f6f5fc;border-radius:12px;padding:10px 12px}
+#scopeMemory{display:block;color:var(--muted);line-height:1.5;font-size:12px}
+#memoryDialog .memoryIntro strong,#resetMemorySearch{color:var(--accent)}
+#memoryDialog #memoryCapacity{flex:1;min-width:100px}
+#memoryList>div.paused{background:#f7f7fa;border-left:3px solid #aaa6be}
+#memoryList>div.paused small{color:#675679}
+
+.dismissHint,#aiBackdrop{display:none}
+@media(max-width:1000px){
+ #aiBackdrop:not([hidden]){display:block;position:fixed;inset:0;pointer-events:none;background:rgba(28,23,53,.04);z-index:40}
+ body #assistant{z-index:41;overscroll-behavior:contain}
+ #assistant .dismissHint{display:inline;color:var(--muted);font-size:11px;white-space:nowrap}
+}
+@media(max-width:420px){#assistant .dismissHint{display:none}}
+#assistant :is(#tasks,#editTasks) button{border-color:#ebe8f7}
+.tools #format button:hover,.tools #more:hover{background:#f0edff;color:var(--accent)}
+.tools :is(button,select):focus-visible,.clipControls :is(button,a):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#body .sourceJump{margin-inline:6px;color:var(--accent);font-weight:600}
+#body .clipControls button{background:#fff;border-color:#e0dcf5}
+#body .clipControls button:hover{background:#e7e1ff;color:#403087}
+
+#library .management{flex:none;border-top:1px solid var(--border);padding-top:6px}
+#library .management :is(#memoryHub,#promptHub,#trashHub,#safety,#import,#backup){
+ display:flex;align-items:center;gap:10px;width:100%;height:38px;margin:0;padding:0 9px;
+ background:transparent;color:#423d59;border:0;border-radius:9px;font-size:14px;text-align:left}
+#library .management button:is(#memoryHub,#promptHub,#trashHub,#safety,#import,#backup):hover{background:#ede9ff;color:var(--accent)}
+.management svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.management:not(.files) button:after{content:'›';margin-left:auto;color:var(--muted);font-size:18px}
+/* vault.js owns the button text. Keep its SVG sibling outside that text node. */
+.backupEntry{position:relative;color:#423d59}
+.backupEntry svg{position:absolute;left:9px;top:10px;pointer-events:none}
+#library .management .backupEntry #backup{display:block;padding-left:37px;line-height:1.2;white-space:normal}
+
+#vault.workspaceDialog,#memoryDialog.workspaceDialog{width:min(560px,94vw);max-width:94vw;max-height:85dvh;overflow:auto}
+#vault summary,#memoryDialog summary{cursor:pointer;color:var(--accent);font-size:14px;overflow-wrap:anywhere}
+#projectSettings,#storageTools{padding:12px 0;border-block:1px solid var(--border);margin:14px 0}
+#storageTools small,#memoryNotice:not(:empty){display:block;margin:8px 0}
+#memoryDialog #memoryForm{background:#f8f7fc;padding:12px;border-radius:12px}
+#memoryDialog #memoryForm .memoryRow:last-child{justify-content:flex-end}
+#memoryDialog #memoryFilter{max-width:100%}
+#memoryDialog #memoryList{margin-block:12px}
+#vault .localCard{background:#f6f4ff;border-radius:12px;padding:14px;line-height:1.9;font-size:14px}
+#vault .backupActions{display:flex;gap:8px;margin:12px 0}
+#vault .backupActions button{flex:1}
+#vault #vaultBackup{background:var(--accent);color:white}
+
+#vault .dialogHeading,#memoryDialog .dialogHeading{color:#29243e}
+#vault #vaultData p{font-size:15px;color:#332e4a}
+#vault #vaultMsg:empty{display:none}
+#memoryDialog #memoryFilter{width:100%}
+#memoryDialog #memorySearch{margin-top:8px}
+#memoryDialog #memoryNotice:empty{display:none}
+
+#pendingNotes{font-variant-numeric:tabular-nums;font-weight:600}
+#library .quickFilters [hidden]{display:none}
+
+#library .noteRow{position:relative}
+#library .noteRow button{padding-right:34px}
+#library .noteRow .noteMore{position:absolute;right:4px;top:5px;width:28px;height:28px;padding:0;border:0;background:transparent;color:var(--muted);cursor:pointer;border-radius:8px;font-size:18px}
+#library .noteRow .noteMore:hover,#library .noteRow .noteMore:focus-visible{background:white;color:var(--accent)}
+#noteActions{width:min(310px,92vw);padding:16px}
+#noteActions form{display:grid;gap:5px}
+#noteActions strong{overflow-wrap:anywhere;max-height:5em;overflow:auto;padding:8px}
+#noteActions button{text-align:left;padding:9px 10px}
+#moveTrash{color:#b52d3a}
+#backPage{color:var(--accent);white-space:nowrap}
+@media(max-width:1250px){#backPage span{display:none}}
+
+#vaultData details{padding:9px 0}
+#vaultData summary{cursor:pointer;color:var(--accent)}
+#vaultData details small{display:block;margin:8px 0}
+#vaultData details select{max-width:100%;padding:6px;margin:6px 0}
+#purgeOptions button{color:#af3341}
+body.customSize :is(#body .cm-content,#body .cm-scroller,#read){font-size:var(--reader-size)!important}
+body.customFont :is(#body .cm-content,#body .cm-scroller,#read){font-family:var(--reader-font)!important}
+
+body.customTint #library{background:rgb(234 230 252 / var(--reader-tint))}
+body.customTint #assistant{background:linear-gradient(rgb(233 227 255 / var(--reader-tint)),transparent),white}
+#feedbackLink{color:var(--accent);text-decoration:underline}
+
+#noteActions{position:fixed;inset:auto;margin:0;width:min(225px,94vw);max-height:calc(100dvh - 16px);padding:7px;border:1px solid var(--border);box-shadow:0 8px 32px #29214426;border-radius:14px}
+#noteActions::backdrop{background:transparent}
+#noteActions strong{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:13px;color:var(--muted)}
+#noteActions button:hover{background:#f3f0fc}
+#noteActions form{gap:1px}
+#diskSettings label{display:block;margin-block:7px}
+#diskSettings button{color:var(--accent)}
+
+@media(min-width:621px){
+body:not(.libraryClosed):not(.zen){grid-template-columns:var(--library-width,240px) minmax(0,1fr) var(--ai,350px)}
+body.focus:not(.libraryClosed):not(.zen){grid-template-columns:var(--library-width,240px) minmax(0,1fr)}
+#library{position:relative}
+#libGrip{position:absolute;right:-4px;top:0;width:10px;height:100%;cursor:col-resize;touch-action:none;z-index:2}
+#libGrip:hover,#libGrip:focus-visible,#grip:hover{background:#8e79e44d}
+}
+@media(min-width:621px) and (max-width:1000px){body:not(.libraryClosed):not(.zen){grid-template-columns:var(--library-width,240px) minmax(0,1fr)}}
+@media(max-width:620px){#libGrip{display:none}}
+#libraryTabs{display:flex;gap:4px}
+#libraryTabs button{flex:1;padding:5px}
+#libraryTabs [aria-pressed=true],.outlineRow.here{background:#ebe6ff;color:var(--accent);border-radius:8px}
+#library.treeMode>:is(#search,#add,.quickFilters,header:not(:first-child),nav,#emptyLibrary){display:none!important}
+#outlineTree{flex:1;overflow:auto;min-height:70px}
+#outlineTree button{text-align:left}
+#library{gap:9px}
+#listKind{max-width:77px}
+
+#assistant:not(.chatting) .quickChat,#assistant.chatting>:not(.quickChat,header,#grip,#aiModes){display:none!important}
+#assistant.chatting #analysisMode{font-size:13px}
+
+@media(max-width:1200px){.top button{padding-inline:5px}.top>div{gap:3px}}
+.top{flex-wrap:wrap;gap:4px}
+#assistant .quickChat textarea{min-height:72px}
+#library .outlineRow button{white-space:normal;min-width:0}
+
+#grip:after,#libGrip:after{content:"";position:absolute;top:45%;left:calc(50% - 2px);width:4px;height:54px;border-radius:4px;background:#bab2d9}#libGrip:hover:after,#grip:hover:after{background:#6f51cf}
+
+#helpHub{font-size:13px;color:#64598d;flex-shrink:0}
+#helpCenter{width:min(530px,92vw);max-height:85vh;overflow:auto;line-height:1.7;padding:22px}
+#helpCenter header,.helpTabs{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}
+#helpCenter section{display:block;padding:4px 0}
+#helpCenter li{margin:7px 0}
+.helpTabs{background:#f5f3fa;padding:4px;border-radius:12px}
+.helpTabs button[aria-pressed=true]{color:#6247ba;background:white}
+
+@media(min-width:621px){#assistant #grip{left:0;width:13px;z-index:4;cursor:col-resize}}
+
+#format #brush[aria-pressed=true]{color:white;background:#6745ce}
+#quickSize{width:54px;padding-inline:5px}
+.tools .extras{display:flex;align-items:center;gap:4px}
+
+#library .noteRow :is(.rowPin,.rowMark){position:absolute;right:5px;top:33px;cursor:pointer;border:none;background:transparent;font-size:17px;width:26px;height:24px;color:#7055bd;padding:0}
+#library .noteRow .rowMark{top:56px}
+#library .noteRow .rowPin[aria-pressed=false]{opacity:0}
+#library .noteRow:is(:hover,:focus-within) .rowPin[aria-pressed=false]{opacity:1}
+#library .noteRow:has(.rowMark)>button{min-height:82px}
+
+body:not(.zen) main>section{max-width:var(--reading-width,800px)}
+#body .cm-content,#read{line-height:var(--reading-spacing,1.7)}
+
+#assistant .presetLine{display:flex;gap:5px;margin:3px 0 6px;align-items:center}
+#assistant .presetLine select{min-width:0;flex:1;font-size:13px}
+#assistant .presetLine button{font-size:12px;white-space:nowrap}
+#assistant :is(#askFooter,#editFooter) header{display:flex;gap:5px;flex-wrap:wrap}
+
+dialog.promptBox{width:min(440px,92vw);max-height:90vh;overflow:auto;padding:18px;border:1px solid #ddd8ef;border-radius:16px;color:#29253e;background:white;box-sizing:border-box}
+.promptBox form,.promptBox label{display:grid;gap:8px;margin:0;min-width:0}
+.promptBox form{gap:14px}
+.promptBox header,.promptBox footer{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.promptBox :is(input,textarea,select){box-sizing:border-box;width:100%;min-width:0;border:1px solid #dcd8eb;border-radius:8px;padding:8px;font:inherit}
+.promptBox textarea{resize:vertical;min-height:100px;line-height:1.6}
+.promptBox output{color:#925002;overflow-wrap:anywhere}
+.promptBox [type=submit]{background:#6249c5;color:white;border-radius:9px;padding:8px 12px}
+.promptBox::backdrop{background:#20183645}

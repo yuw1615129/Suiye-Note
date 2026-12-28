@@ -1,0 +1,73 @@
+{
+  "pages": {
+    "index": [
+      "diag.js",
+      "source-url.js",
+      "markdown.js",
+      "live.js",
+      "app.js",
+      "snapshot.js",
+      "vault.js",
+      "source.js",
+      "skills.js",
+      "memory.js",
+      "edit.js",
+      "ai.js",
+      "editor.js",
+      "diag-ui.js",
+      "backup.js"
+    ],
+    "panel": [
+      "markdown.js",
+      "diag.js",
+      "source-url.js",
+      "snapshot.js",
+      "anchor.js",
+      "panel.js"
+    ]
+  },
+  "extension": [
+    "THIRD-PARTY.txt",
+    "diag.js",
+    "icon128.png",
+    "icon16.png",
+    "icon32.png",
+    "icon48.png",
+    "manifest.json",
+    "markdown.js",
+    "panel.css",
+    "source-url.js",
+    "style.css"
+  ],
+  "tests": [
+    "ai_errors.py",
+    "ai_memory_test.py",
+    "anchor_test.py",
+    "assistant_test.py",
+    "backup2_test.py",
+    "cache_test.py",
+    "cards.py",
+    "check.py",
+    "concurrency_test.py",
+    "diag_retention_test.py",
+    "diag_test.py",
+    "edit_test.py",
+    "fixes_test.py",
+    "fold.py",
+    "identity_test.py",
+    "interaction.py",
+    "library.py",
+    "memory_test.py",
+    "panel_test.py",
+    "performance_test.py",
+    "portable_test.py",
+    "providers_test.py",
+    "regression.py",
+    "revisit_test.py",
+    "sharing_test.py",
+    "skills_test.py",
+    "source_manager_test.py",
+    "sources.py",
+    "vault_test.py"
+  ]
+}
