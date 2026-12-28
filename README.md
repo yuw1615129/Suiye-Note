@@ -1,16 +1,16 @@
 # 随页摘录 · Suiye Note
 
-[English](README.en.md) · [下载扩展](https://github.com/yuw1615129/suiye-note/releases/latest) · [使用指南](docs/USER_GUIDE.md) · [隐私说明](docs/PRIVACY.md)
+[English](README.en.md) · [下载扩展](https://github.com/yuw1615129/Suiye-Note/releases/latest) · [使用指南](docs/user/guide.md) · [隐私说明](docs/privacy/privacy.md)
 
 在 Chrome 里选中文字，把原文和出处一起收进本地笔记。读下一篇文章时继续往同一篇笔记里摘录，最后在工作台里整理、核对引用，导出 Markdown、TXT 或 HTML。
 
 ## 快速开始
 
-1. 从 Releases 下载名称包含 **UI** 的 ZIP，解压到长期保留的目录。核对同一版本 SHA256.txt。GitHub 自动生成的源码 ZIP 需要先构建。
+1. 从 Releases 下载扩展包 **Suiye-Note-1.1.1.zip**，解压到长期保留的目录。核对同一版本 SHA256.txt。GitHub 自动生成的源码 ZIP 需要先构建。
 2. 打开 chrome://extensions，启用开发者模式，选择「加载已解压的扩展程序」，选中直接包含 manifest.json 的目录。
 3. 在普通网页点击扩展图标，选中一段文字，点击「＋ 摘录」。在侧栏添加想法，或点「全屏整理」打开工作台。
 
-摘录和编辑无需账号。AI 可选，使用自备 API Key。开启网页选区联动后，请核对输入框上方的引用。主动发送时所选服务商会收到问题、附加材料及所选历史。使用 AI 自动命名前请阅读[隐私说明](docs/PRIVACY.md)。
+摘录和编辑无需账号。AI 可选，使用自备 API Key。开启网页选区联动后，请核对输入框上方的引用。主动发送时所选服务商会收到问题、附加材料及所选历史。使用 AI 自动命名前请阅读[隐私说明](docs/privacy/privacy.md)。
 
 ## 升级与备份
 
@@ -22,16 +22,20 @@
 
 ```sh
 npm ci --ignore-scripts
-npm ci --prefix pilot --ignore-scripts
 python -m pip install playwright==1.62.0
 npm run package
 ```
 
-产物在 dist/1.1.0/ext。构建会执行完整回归。ext/ 是构建输入，直接加载它不能运行完整扩展。详见[开发与测试](pilot/README.md)。
+产物在 dist/1.1.1/ext。构建会执行完整回归。单独构建请运行 npm run build，加载 build/ext。详见[开发与测试](docs/development/build.md)。
+
+## 仓库导航
+
+- [使用与备份](docs/user/guide.md) · [隐私说明](docs/privacy/privacy.md)
+- [源码结构](docs/architecture/overview.md) · [构建与发布](docs/development/build.md) · [测试指南](docs/testing/overview.md)
 
 ## 参与项目
 
-[提交普通问题](https://github.com/yuw1615129/suiye-note/issues/new) · [报告安全问题](SECURITY.md) · [贡献指南](CONTRIBUTING.md) · [更新记录](CHANGELOG.md)
+[提交普通问题](https://github.com/yuw1615129/Suiye-Note/issues/new) · [报告安全问题](SECURITY.md) · [贡献指南](CONTRIBUTING.md) · [更新记录](CHANGELOG.md)
 
 维护范围为新版侧栏和工作台。近期关注跨站采集、引用准确性及本地数据恢复。旧版 1.8.9 RC2 已停止维护。
 

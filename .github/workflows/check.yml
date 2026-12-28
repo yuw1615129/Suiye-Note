@@ -17,7 +17,5 @@ jobs:
         with:
           python-version: "3.12"
       - run: npm ci --ignore-scripts
-      - run: npm ci --prefix pilot --ignore-scripts
       - run: python -m pip install playwright==1.62.0
       - run: npm run package
-      - run: python scripts/audit.py --packages

@@ -2,7 +2,6 @@
 from pathlib import Path
 import argparse, hashlib, re, subprocess, sys, zipfile
 root=Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(root/'pilot'))
 from release_inputs import fingerprint,version
 rules=[rb'-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----',rb'(?:sk-|gh[pousr]_|github_pat_|AKIA)[a-zA-Z0-9_-]{20,}',rb'https?://[^\s/:]+:[^\s/@]+@',rb'[a-z]:[\\/]users[\\/]',rb'[\w.+-]+@(?:qq|gmail|outlook)\.com']
 def check(name,data):
@@ -17,6 +16,11 @@ def audit():
   tracked=set(subprocess.check_output(['git','ls-files','-z'],cwd=root).decode().split('\0'))-{''}
   if tracked!=set(allowed):raise ValueError('Source inventory mismatch: '+str(tracked^set(allowed)))
  for name in allowed:
+  if name.endswith('.py') and not name.startswith(('tests/','scripts/')):raise ValueError(name)
+  if Path(name).name.startswith('test_') and not name.startswith('tests/'):raise ValueError(name)
+  if name.endswith('.md'):
+   for url in re.findall(r'\]\(([^)]+)\)',(root/name).read_text('utf8')):
+    if ':' not in url and not (root/name).parent.joinpath(url.split('#')[0]).exists():raise ValueError(name+' '+url)
   p=root/name
   if not p.is_file() or p.is_symlink() or not p.resolve().is_relative_to(root):raise ValueError(name)
   check(name,p.read_bytes())
@@ -24,7 +28,7 @@ def audit():
  if not args.packages:return
  d=root/'dist'/version
  for item in ('UI','Source'):
-  path=d/f'Suiye-{item}-Pilot-{version}.zip'
+  path=d/(f'Suiye-Note-{version}.zip' if item=='UI' else f'Suiye-Note-Source-{version}.zip')
   if hashlib.sha256(path.read_bytes()).hexdigest()+'  '+path.name not in (d/'SHA256.txt').read_text().splitlines():raise ValueError(path.name)
   with zipfile.ZipFile(path) as z:
    if len(z.namelist())!=len(set(z.namelist())) or z.testzip():raise ValueError('Invalid ZIP')

@@ -1,10 +1,51 @@
 {
+  "assets": {
+    "diag.js": "src/diagnostics/diag.js",
+    "icon128.png": "public/icons/icon128.png",
+    "icon16.png": "public/icons/icon16.png",
+    "icon32.png": "public/icons/icon32.png",
+    "icon48.png": "public/icons/icon48.png",
+    "markdown.js": "src/editor/markdown.js",
+    "source-url.js": "src/capture/source-url.js",
+    "prompt-center.js": "src/ai/prompt-center.js",
+    "prompts.js": "src/ai/prompts.js",
+    "skills.js": "src/ai/skills.js",
+    "notedb.js": "src/storage/notedb.js",
+    "snapshot.js": "src/storage/snapshot.js",
+    "recall.html": "src/highlight/recall.html",
+    "recall.js": "build/recall.js",
+    "anchor.js": "src/capture/anchor.js",
+    "vault.js": "src/storage/vault.js",
+    "diag-ui.js": "src/diagnostics/diag-ui.js",
+    "ai.js": "src/ai/ai.js",
+    "panel-editor.js": "build/panel-editor.js",
+    "commands.js": "src/editor/commands.js",
+    "source.js": "src/workspace/source.js",
+    "capture.js": "src/capture/capture.js",
+    "editor.js": "src/editor/editor.js",
+    "worker.js": "src/background/worker.js",
+    "float.js": "src/capture/float.js",
+    "panel.js": "src/sidepanel/controller.js",
+    "panel.html": "src/sidepanel/panel.html",
+    "memory.js": "src/ai/memory.js",
+    "edit.js": "src/ai/edit.js",
+    "backup.js": "src/storage/backup.js",
+    "index.html": "src/workspace/workspace.html",
+    "app.js": "src/workspace/workspace.js",
+    "workspace-vue.js": "build/workspace-vue.js",
+    "panel-vue.js": "build/panel-vue.js"
+  },
   "pages": {
     "index": [
+      "notedb.js",
       "diag.js",
       "source-url.js",
+      "capture.js",
+      "commands.js",
+      "prompts.js",
+      "prompt-center.js",
       "markdown.js",
-      "live.js",
+      "workspace-vue.js",
       "app.js",
       "snapshot.js",
       "vault.js",
@@ -18,56 +59,46 @@
       "backup.js"
     ],
     "panel": [
+      "notedb.js",
       "markdown.js",
       "diag.js",
       "source-url.js",
+      "capture.js",
+      "commands.js",
+      "prompts.js",
+      "prompt-center.js",
       "snapshot.js",
       "anchor.js",
-      "panel.js"
+      "panel.js",
+      "panel-vue.js"
+    ],
+    "recall": [
+      "source-url.js",
+      "notedb.js",
+      "markdown.js",
+      "recall.js"
     ]
   },
-  "extension": [
-    "THIRD-PARTY.txt",
-    "diag.js",
-    "icon128.png",
-    "icon16.png",
-    "icon32.png",
-    "icon48.png",
-    "manifest.json",
-    "markdown.js",
-    "panel.css",
-    "source-url.js",
-    "style.css"
-  ],
-  "tests": [
-    "ai_errors.py",
-    "ai_memory_test.py",
-    "anchor_test.py",
-    "assistant_test.py",
-    "backup2_test.py",
-    "cache_test.py",
-    "cards.py",
-    "check.py",
-    "concurrency_test.py",
-    "diag_retention_test.py",
-    "diag_test.py",
-    "edit_test.py",
-    "fixes_test.py",
-    "fold.py",
-    "identity_test.py",
-    "interaction.py",
-    "library.py",
-    "memory_test.py",
-    "panel_test.py",
-    "performance_test.py",
-    "portable_test.py",
-    "providers_test.py",
-    "regression.py",
-    "revisit_test.py",
-    "sharing_test.py",
-    "skills_test.py",
-    "source_manager_test.py",
-    "sources.py",
-    "vault_test.py"
-  ]
+  "permissions": {
+    "permissions": [
+      "contextMenus",
+      "storage",
+      "activeTab",
+      "scripting",
+      "sidePanel",
+      "offscreen"
+    ],
+    "host_permissions": [
+      "https://api.deepseek.com/*"
+    ],
+    "optional_host_permissions": [
+      "https://api.openai.com/*",
+      "https://open.bigmodel.cn/*",
+      "https://api.moonshot.cn/*",
+      "https://dashscope.aliyuncs.com/*",
+      "https://*.cn-beijing.maas.aliyuncs.com/*",
+      "http://*/*",
+      "https://*/*"
+    ]
+  }
 }
