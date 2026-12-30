@@ -56,7 +56,11 @@ function restoreCard(){
 }
 restoreCard()
 window.addEventListener('resize',()=>resizeCard(preferred))
-narrow.addEventListener('change',restoreCard)
+narrow.addEventListener('change',()=>{
+ // Keep an open drawer visible when moving to the desktop layout.
+ if(!narrow.matches&&!card.hidden)resizeCard(preferred)
+ else restoreCard()
+})
 el('assist').onclick=()=>{showCard(true);el('hideAI').focus()}
 el('hideAI').onclick=()=>{showCard(false);el('assist').focus()}
 let dragStart,dragWidth

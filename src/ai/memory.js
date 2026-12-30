@@ -66,16 +66,16 @@ const memoryStore=(()=>{
   return async event=>{
    event.preventDefault()
    const note=current
-   const apply=()=>{
+   const apply=async()=>{
     if(!panel.open||note!==current)return
     cache=null
-    fn()
+    await fn()
     window.dispatchEvent(new Event('portable-change'))
    }
    try{
     panel.inert=true
     if(navigator.locks)await navigator.locks.request('suiye:memory',apply)
-    else apply()
+    else await apply()
    }catch{notice('记忆写入失败，请检查本地存储。')}
    finally{panel.inert=false}
   }
@@ -128,8 +128,25 @@ const memoryStore=(()=>{
   el('memoryCapacity').textContent='显示 '+count+' / '+items.length+' 条记忆 · 其中 '+paused+' 条暂停'+(items.length>=200?' · 建议整理不再使用的记忆':'')
   if(!count)list.textContent=mode==='project'&&!group?'尚未关联项目，请在上方展开项目管理。':items.length?(q?'没有匹配的记忆，请调整关键词或筛选范围。':mode==='paused'?'没有已暂停的记忆。':'当前范围没有记忆。'):'还没有记忆。写下一条偏好，或选中笔记中的内容后再打开这里。'
  }
+ el('categoryForm').onsubmit=write(async()=>{
+  const folder=el('noteFolder').value.trim()
+  const tags=[...new Set(el('noteTags').value.split(/[,，]/).map(t=>t.trim().replace(/^#/,'')).filter(Boolean))]
+  if(project()!==group)return notice('项目已变化，请重新打开')
+  if(folder&&!group)return notice('请先应用项目名称')
+  if(/[\\/]/.test(folder)||tags.length>20||tags.some(t=>t.length>40))return notice('文件夹不能含路径分隔符，最多 20 个标签，每个不超过 40 字')
+  if(folder){current.folder=folder;current.folderProject=group}
+  else{delete current.folder;delete current.folderProject}
+  if(tags.length)current.tags=tags
+  else delete current.tags
+  edit();list()
+  notice(await save()?'分类已保存':'分类未保存，请检查笔记冲突或存储空间')
+ })
  function loadProject(){
   group=project();el('boundProject').textContent=group||'未关联';el('projectName').value=group
+  el('noteFolder').value=current.folderProject===group?current.folder||'':''
+  el('noteTags').value=(current.tags||[]).join(', ')
+  const folders=new Set(notes.filter(n=>n.folder&&n.folderProject===group).map(n=>n.folder))
+  el('folderNames').replaceChildren(...Array.from(folders,name=>new Option(name,name)))
   scope.options[1].disabled=!group;scope.options[1].value=group
   scope.options[1].textContent=group?'项目 · '+group:'请先关联项目'
   reset();renderList()
@@ -175,6 +192,7 @@ const memoryStore=(()=>{
   const name=el('projectName').value.trim()
   if(name)localStorage.setItem(projectPrefix+current.id,name)
   else localStorage.removeItem(projectPrefix+current.id)
+  if(name!==group&&current.folder){delete current.folder;delete current.folderProject;edit();list()}
   window.dispatchEvent(new Event('portable-change'))
   loadProject();notice(name?'已关联项目，同名项目共享记忆。':'已解除当前笔记的项目关联。')
  })

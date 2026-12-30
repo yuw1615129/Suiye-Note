@@ -13,7 +13,7 @@ function loadEditor(){
 import type {EditorPort} from '../editor/cm6.js'
 import {computed,watch,nextTick} from 'vue'
 declare function proseOnly(text:string):string
-type Commands={inline(mark:string):void,insertLink():void,editorShortcut(e:KeyboardEvent):void,listKind(mark:string):void,linesAction(kind:string):void}
+type Commands={insertDiagram():void,pickImage():void,codeBlock():void,insertTable():void,inline(mark:string):void,insertLink():void,editorShortcut(e:KeyboardEvent):void,listKind(mark:string):void,linesAction(kind:string):void}
 declare function editingCommands(port:EditorPort,change:(text:string)=>void,scope:()=>void,status:(msg:string)=>void,save:()=>void):Commands
 import {parseClips} from "../capture/clipParser"
 import Chat from '../ai/Chat.vue'
@@ -95,13 +95,20 @@ const composing=ref(false)
 watch(editorNode,(node,_,cleanup)=>{
  if(!node)return
  const statusText=(s:string)=>state.status=s
+ function selectionAI(task:string,text:string){
+  switchView(false);chatting.value=true
+  chatView.value?.receive(text,crypto.randomUUID(),undefined,undefined,task)
+  void nextTick(()=>document.getElementById('chatInput')?.focus())
+ }
  const p=PanelEditor.createEditor(node,{
   composing:()=>composing.value,
   changed:()=>{editing.value=p.value},selected:()=>{},composition:x=>composing.value=x,
   shortcut:e=>commands?.editorShortcut(e),quotes:s=>parseClips(proseOnly(s)),
   button(parent,label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=fn;parent.append(b);return b},
   statusText,inline:m=>commands?.inline(m),insertLink:()=>commands?.insertLink(),
-  polish:()=>statusText('请在全屏整理中预览润色')
+  tools:()=>commands,
+  askSelection:selectionAI,
+  polish:()=>{if(p)selectionAI('润色',p.value.slice(p.selectionStart,p.selectionEnd))}
  })
  port=p
  commands=editingCommands(p,text=>p.replace(text),()=>{},statusText,saveEdit)

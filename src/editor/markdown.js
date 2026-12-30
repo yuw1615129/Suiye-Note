@@ -29,20 +29,26 @@
   function proseOnly(text){
     let fence=''
     return text.split('\n').map(line=>{
-      const lead=line.match(/^\s*(`{3,}|~{3,})(.*)$/)
-      if(!fence&&!lead)return line
-      if(!fence)fence=lead[1]
-      else if(lead&&lead[1][0]===fence[0]&&lead[1].length>=fence.length&&!lead[2].trim())fence=''
+      const next=nextFence(line,fence)
+      if(!next&&!fence)return line
+      fence=next
       return ' '.repeat(line.length)
     }).join('\n')
   }
+  function nextFence(line,active){
+    const lead=line.match(/^\s*(\x60{3,}|~{3,})(.*)$/)
+    if(!lead)return active
+    if(!active)return lead[1]
+    return lead[1][0]===active[0]&&lead[1].length>=active.length&&!lead[2].trim()?'':active
+  }
   function toPlainText(md){
-    let inside=false
+    let inside=''
     const out=[],node=document.createElement('div')
     for(const line of md.split('\n')){
-      if(/^\s*```/.test(line)){inside=!inside;continue}
+      const next=nextFence(line,inside)
+      if(next!==inside){inside=next;continue}
       if(inside){out.push(line);continue}
-      node.innerHTML=inlineFmt(line.replace(/^#{1,4} |^> ?/,''))
+      node.innerHTML=inlineFmt(line.replace(NoteFormat.alignment,'').replace(/^#{1,6} |^> ?/,''))
       for(const link of node.querySelectorAll('a'))link.append(' ('+link.getAttribute('href')+')')
       out.push(node.textContent)
     }
@@ -51,8 +57,52 @@
   function cells(line){
     return line.trim().replace(/^\||\|$/g,'').split(/(?<!\\)\|/).map(cell=>cell.trim().replace(/\\\|/g,'|'))
   }
-  function tableRow(row,tag){
-    return '<tr>'+row.map(cell=>'<'+tag+'>'+inlineFmt(cell)+'</'+tag+'>').join('')+'</tr>'
+  function renderTable(rows,layout){
+    const attrs=new Map(),width=rows[0].length
+    if(layout&&width<=32&&rows.length*width<=5000){
+      for(const entry of layout.split(';')){
+        const [r,c,h,w]=entry.split(',').map(Number)
+        if(!h||!w||c+w>width||r+h>rows.length)continue
+        const area=[]
+        check:for(let y=r;y<r+h;y++)for(let x=c;x<c+w;x++){
+          const key=y*width+x
+          if(attrs.has(key)||((x!==c||y!==r)&&rows[y][x]))break check
+          area.push(key)
+        }
+        if(area.length!==h*w)continue
+        for(const k of area)attrs.set(k,null)
+        attrs.set(area[0],' rowspan="'+h+'" colspan="'+w+'"')
+      }
+    }
+    const cross=Array.from(attrs.entries()).some(([k,v])=>k<width&&v&&!v.startsWith(' rowspan="1"'))
+    return '<div class="md-table"><table>'+(cross?'<tbody>':'<thead>')+rows.map((row,r)=>{
+      const tag=r?'td':'th'
+      const body=row.map((cell,c)=>{
+        const attr=attrs.get(r*width+c)
+        if(attr===null)return ''
+        const content=cell.split(/(子表 \d+<!--slot:[a-f0-9]{32}:\d+-->)/).map(part=>{
+          const slot=part.match(/^(子表 \d+)<!--slot:([a-f0-9]{32}:\d+)-->$/)
+          return slot?'<span data-slot="'+slot[2]+'">'+slot[1]+'</span>':inlineFmt(part)
+        }).join('')
+        return '<'+tag+(attr||'')+'>'+content+'</'+tag+'>'
+      }).join('')
+      return '<tr>'+body+'</tr>'+(!r&&!cross?'</thead><tbody>':'')
+    }).join('')+'</tbody></table></div>'
+  }
+  function attachTables(html){
+    const template=document.createElement('template')
+    template.innerHTML=html
+    const root=template.content
+    const slots=new Map(Array.from(root.querySelectorAll('[data-slot]'),n=>[n.dataset.slot,n]))
+    for(const label of root.querySelectorAll('[data-child]')){
+      const slot=slots.get(label.dataset.child)
+      let table=label.nextElementSibling
+      while(table?.style.height==='8px')table=table.nextElementSibling
+      if(slot&&table?.classList.contains('md-table')&&!table.contains(slot)){
+        slot.replaceWith(table);label.remove();slots.delete(label.dataset.child)
+      }
+    }
+    return template.innerHTML
   }
 
   /* ============================================================
@@ -67,6 +117,10 @@
     var out = '', i = 0, c, cEnd, cb, cp, bEnd, iEnd;
     while (i < s.length) {
       c = s[i];
+      if(c==='<'&&s.startsWith('<span style="',i)){
+        const item=NoteFormat.parts(s.slice(i,s.indexOf("</span>",i)+7))[0]
+        if(item&&item.start===0){out+=NoteFormat.renderItem(item);i+=item.end;continue}
+      }
       if (c === '`') {
         cEnd = s.indexOf('`', i + 1);
         if (cEnd !== -1) {
@@ -74,11 +128,29 @@
           i = cEnd + 1; continue;
         }
       }
+      if(s.startsWith('***',i)){
+        const end=s.indexOf('***',i+3)
+        if(end>i+3){out+='<strong><em>'+inlineFmt(s.slice(i+3,end))+'</em></strong>';i=end+3;continue}
+      }
       if (c === '~' && s[i+1] === '~') {
         var stop = s.indexOf('~~', i+2);
         if (stop > i+2) {
           out += '<del>' + inlineFmt(s.slice(i+2,stop)) + '</del>';
           i = stop+2; continue;
+        }
+      }
+      if(c==='!'&&s[i+1]==='['){
+        const close=s.indexOf('](',i+2)
+        if(close>=0&&(cp=findLinkEnd(s,close+2))!==-1){
+          const url=s.slice(close+2,cp),alt=escHtml(s.slice(i+2,close)||'图片')
+          if(/^data:image\/(?:webp|png|jpeg);base64,[A-Za-z0-9+/]+=*$/i.test(url)){
+            out+='<img class="noteVisual" style="max-width:100%" alt="'+alt+'" src="'+url+'">'
+            i=cp+1;continue
+          }
+          if(/^https?:\/\/[^\s]+$/i.test(url)&&URL.canParse(url)){
+            out+='<button type="button" class="remoteImage" data-src="'+escHtml(url)+'" data-alt="'+alt+'">加载外部图片 · '+alt+'</button>'
+            i=cp+1;continue
+          }
         }
       }
       if (c === '[') {
@@ -135,75 +207,106 @@
     return out;
   }
 
+// Only these exact, editor-generated attributes are eligible for rendering.
+const NoteFormat=(()=>{
+ const span=/<span style="((?:color:#[a-f0-9]{6};)?(?:background-color:#[a-f0-9]{6};)?(?:font-size:(?:12|14|16|18|22|28)px;)?(?:text-decoration:underline;)?)"(?: title="([^"<>\r\n]{1,3000})")?>([^<\r\n]+)<\/span>/g
+ const alignment=/<!--align:(left|center|right|justify)-->$/
+ function parts(line){
+  return Array.from(line.matchAll(span),m=>{
+   const end=m.index+m[0].length,stop=end-7
+   const title=(m[2]||'').replace(/&quot;/g,'"').replace(/&gt;/g,'>').replace(/&lt;/g,'<').replace(/&amp;/g,'&')
+   return {start:m.index,from:stop-m[3].length,to:stop,end,style:m[1],title,text:m[3]}
+  })
+ }
+ function styled(text,style,title){
+  const attrs=title?' title="'+escHtml(title)+'"':''
+  return '<span style="'+style+'"'+attrs+'>'+text+'</span>'
+ }
+ function renderItem(item){
+  const comment=item.title?'<small class="localComment">批注 · '+escHtml(item.title)+'</small>':''
+  return styled(inlineFmt(item.text),item.style,item.title)+comment
+ }
+ function clean(text){
+  if(!text.includes('<'))return text
+  return text.replace(/<!--(?:merge:[0-9,;]+|(?:slot|child):[a-f0-9]{32}:\d+)-->/g,'').replace(span,(_m,_css,_title,content)=>content).replace(/<!--align:(left|center|right|justify)-->/g,'')
+ }
+ return {parts,styled,alignment,renderItem,clean}
+})()
   function renderMd(src) {
     var lines = String(src || '').split('\n');
-    var html = '', inCode = false, codeBuf = [], i, line, hm;
-    var olSeq = 0, olNest = -1; // 有序列表序号：连续同层递增、嵌套重计、其他行重置（主流预览行为）
+    var html = '', inCode = '', diagram=false, codeBuf = [], i, line, hm;
+    const stack=[]
+    function closeList(){html+='</li></'+stack.pop().tag+'>'}
     for (i = 0; i < lines.length; i++) {
       line = lines[i];
-      if (/^\s*```/.test(line)) {
-        if (inCode) { html += '<pre class="nb-code"><code>' + escHtml(codeBuf.join('\n')) + '</code></pre>'; codeBuf = []; inCode = false; }
-        else { inCode = true; }
-        continue;
+      if(!/^\s*(?:[-*+]|\d+\.)\s+/.test(line)||line.includes('|')&&lines[i+1]?.includes('|')){
+        while(stack.length)closeList()
+      }
+      const next=nextFence(line,inCode)
+      if(next!==inCode){
+        if(next)diagram=line.trim().slice(next.length).trim().toLowerCase()==='mermaid'
+        if(inCode){html+='<pre class="nb-code"'+(diagram?' data-mermaid':'')+'><code>'+escHtml(codeBuf.join('\n'))+'</code></pre>';codeBuf=[]}
+        inCode=next
+        continue
       }
       if (inCode) { codeBuf.push(line); continue; }
+      const child=line.match(/^(子表 \d+)<!--child:([a-f0-9]{32}:\d+)-->$/)
+      if(child){html+='<p data-child="'+child[2]+'">'+child[1]+'</p>';continue}
+      const quoted=line.startsWith('>') && lines[i+1]?.startsWith('>')
+      const rowText=value=>quoted?value.replace(/^>\s?/,''):value
       if(line.includes('|') && lines[i+1]?.includes('|')){
-        const headers=cells(line),rules=cells(lines[i+1])
+        const headers=cells(rowText(line)),rules=cells(rowText(lines[i+1]))
         if(headers.length===rules.length && rules.every(cell=>/^:?-{3,}:?$/.test(cell))){
-          html+='<div class="md-table"><table><thead>'+tableRow(headers,'th')+'</thead><tbody>'
+          if(quoted)html+='<blockquote class="nb-quote">'
+          const rows=[headers]
           i++
-          while(lines[i+1]?.includes('|') && cells(lines[i+1]).length===headers.length){
-            html+=tableRow(cells(lines[++i]),'td')
+          while(lines[i+1]?.includes('|') && lines[i+1].startsWith('>')===quoted && cells(rowText(lines[i+1])).length===headers.length){
+            rows.push(cells(rowText(lines[++i])))
           }
-          html+='</tbody></table></div>'
+          const layout=lines[i+1]?.match(/^<!--merge:((?:\d{1,4},\d{1,2},\d{1,4},\d{1,2};?)+)-->$/)
+          if(layout)i++
+          html+=renderTable(rows,layout?.[1])
+          if(quoted)html+='</blockquote>'
           continue
         }
       }
-      // 非有序行重置序号（任意块类型打断递增，与主流预览一致）
-      if (!/^\s*\d+\.\s+/.test(line)) { olSeq = 0; olNest = -1; }
-      if (/^\s*- \[( |x|X)\] /.test(line)) {
-        var checked = line.trim()[3] !== ' ';
-        var nestT = 0;
-        var mT = line.match(/^(\s+)/);
-        if (mT) nestT = Math.min(3, Math.floor(mT[1].length / 2));
-        var stT = nestT > 0 ? ' style="margin-left:' + (nestT * 16) + 'px"' : '';
-        html += '<label class="nb-todo"' + stT + '><input type="checkbox" data-line="' + i + '"' + (checked ? ' checked' : '') + '>' +
-          '<span' + (checked ? ' class="nb-todo-done"' : '') + '>' + inlineFmt(line.replace(/^\s*- \[[ xX]\] /, '')) + '</span></label>';
-        continue;
-      }
+      const alignment=line.match(NoteFormat.alignment)
+      const align=alignment?'text-align:'+alignment[1]+';':''
+      if(align)line=line.slice(0,alignment.index)
+      const alignAttr=align?' style="'+align+'"':''
       if (/^>\s?/.test(line)) {
-        html += '<blockquote class="nb-quote">' + inlineFmt(line.replace(/^>\s?/, '')) + '</blockquote>';
+        html += '<blockquote class="nb-quote"'+alignAttr+'>' + inlineFmt(line.replace(/^>\s?/, '')) + '</blockquote>';
         continue;
       }
       if (/^---+$/.test(line.trim())) { html += '<hr>'; continue; }
-      hm = line.match(/^(#{1,4})\s+(.*)/);
+      hm = line.match(/^(#{1,6})\s+(.*)/);
       if (hm) {
         var lv = hm[1].length;
-        html += '<h' + lv + ' class="nb-h' + lv + '">' + inlineFmt(hm[2]) + '</h' + lv + '>';
+        html += '<h' + lv + ' class="nb-h' + lv + '"'+alignAttr+'>' + inlineFmt(hm[2]) + '</h' + lv + '>';
         continue;
       }
       if (/^\s*[-*+]\s+/.test(line) || /^\s*\d+\.\s+/.test(line)) {
-        // 嵌套层级：行首 2 空格缩进（主流笔记：子列表）
-        var nest = 0;
-        var m2 = line.match(/^(\s+)/);
-        if (m2) nest = Math.min(3, Math.floor(m2[1].length / 2));
-        var ol = /^\s*\d+\.\s+/.test(line);
-        // 序号：嵌套层级变化/打断后新列表 → 从源码 marker 数字继续（与编辑态文本一致，如被打断的 2. 仍渲染 2.）；
-        // 连续同层 → 递增（主流行为）
-        if (ol) {
-          var marker = parseInt(line.match(/^\s*(\d+)\.\s+/)[1], 10) || 1;
-          if (nest !== olNest) { olSeq = marker; } else { olSeq++; }
-          olNest = nest;
+        const m=line.match(/^(\s*)([-*+]|\d+\.)\s+(.*)$/)
+        const depth=Math.min(24,Math.floor(m[1].replace(/\t/g,'  ').length/2))
+        const tag=m[2].endsWith('.')?'ol':'ul'
+        while(stack.length&&stack.at(-1).depth>depth)closeList()
+        if(stack.at(-1)?.depth===depth&&stack.at(-1).tag!==tag)closeList()
+        if(stack.at(-1)?.depth===depth)html+='</li>'
+        else{
+          stack.push({depth,tag})
+          html+='<'+tag+(tag==='ol'?' start="'+(parseInt(m[2],10)||1)+'"':'')+'>'
         }
-        var body = ol ? line.replace(/^\s*\d+\.\s+/, '') : line.replace(/^\s*[-*+]\s+/, '');
-        var bullet = ol ? (olSeq + '.') : '•';
-        var lsStyle = nest > 0 ? ' style="margin-left:' + (nest * 16) + 'px"' : '';
-        html += '<div class="nb-li"' + lsStyle + '>' + bullet + ' ' + inlineFmt(body) + '</div>';
+        const task=m[2]==='-'&&m[3].match(/^\[([ xX])\] (.*)$/)
+        if(task){
+          const checked=task[1]!==' '
+          html+='<li class="nb-li" style="list-style:none;'+align+'"><label class="nb-todo"><input type="checkbox" data-line="'+i+'"'+(checked?' checked':'')+'><span'+(checked?' class="nb-todo-done"':'')+'>'+inlineFmt(task[2])+'</span></label>'
+        }else html+='<li class="nb-li"'+alignAttr+'>'+inlineFmt(m[3])
         continue;
       }
       if (!line.trim()) { html += '<div style="height:8px"></div>'; continue; }
-      html += '<p>' + inlineFmt(line) + '</p>';
+      html += '<p'+alignAttr+'>' + inlineFmt(line) + '</p>';
     }
     if (inCode && codeBuf.length) html += '<pre class="nb-code"><code>' + escHtml(codeBuf.join('\n')) + '</code></pre>';
-    return html;
+    while(stack.length)closeList()
+    return html.includes('data-child="')?attachTables(html):html;
   }

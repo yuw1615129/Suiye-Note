@@ -31,6 +31,8 @@ with sync_playwright() as p:
   expect(q.locator('.chatChip')).to_have_count(1)
   assert q.is_enabled('#directSend')
   q.click('#chatPacket summary')
+  expect(q.locator('#chatPacket')).to_contain_text('tokens')
+  expect(q.locator('#chatPacket')).to_contain_text('计费')
   expect(q.locator('#chatPacket')).to_contain_text('第三份')
   assert not errors,errors
  finally:c.close()

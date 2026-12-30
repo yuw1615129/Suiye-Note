@@ -90,3 +90,28 @@
 .quickChat .quotesTray .chatChip{flex:1;min-width:80px;text-align:left;color:#513493;background:transparent;padding:3px}
 .quickChat .quotesTray p,.quickChat .quotesTray summary{white-space:pre-wrap;line-height:1.55;margin:3px 0;color:#424359}
 .quotesTray summary{cursor:pointer}
+img.noteVisual{display:block;max-width:100%;max-height:460px;margin:12px auto;object-fit:contain;cursor:zoom-in;border-radius:8px}
+img.noteVisual[hidden]{display:none}
+.cm-content img.noteVisual{display:inline-block;vertical-align:middle;max-height:220px;max-width:94%}
+.diagramCard{margin:14px 0;padding:14px;border:1px solid #ded9ef;border-radius:12px;background:white;text-align:center}
+.diagramCard pre{text-align:left}
+.diagramError{color:#b44424}
+.diagramOpen,.diagramCard button,.mediaZoom button,.remoteImage{background:#f2efff;color:#5637b1;border:0;border-radius:8px;font:13px system-ui;padding:6px 10px;cursor:pointer;margin:2px 4px}
+.mediaZoom{width:min(90vw,1100px);max-width:94vw;padding:12px;border:0;border-radius:14px;color:#33265a;background:white}
+.mediaZoom::backdrop{background:#201b3b88}
+.mediaZoom>div:first-child{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;margin-bottom:8px}
+.mediaZoom>div:last-child{display:block;overflow:auto;max-height:72vh}
+.mediaZoom img{display:block;max-width:none;margin:auto}
+#read .diagramCard>div{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+#read .diagramCard>img{max-height:350px}
+body:has(#brush[aria-pressed="true"]) .selectionBar{visibility:hidden}
+.selectionDialog{padding:20px;border:1px solid #ded9ef;border-radius:14px;width:min(340px,86vw);color:#312856;background:white}
+.selectionDialog::backdrop{background:#201d4640}
+.selectionDialog label{display:block;font-weight:600}
+.selectionDialog input{display:block;width:100%;box-sizing:border-box;margin-top:10px;padding:9px;border-radius:8px;border:1px solid #bfb5dc}
+.selectionDialog button{padding:6px 12px;border:0;border-radius:7px;margin-right:6px;cursor:pointer}
+.selectionDialog button:last-child{background:#6548ce;color:white}
+.selectionDialog p{font-size:13px;color:#b13434}
+.localComment{margin:0 6px;padding:2px 6px;color:#754c10;background:#fff2bf;border-radius:5px}
+
+body:has(#brush[aria-pressed="true"]) .cm-content{cursor:crosshair}

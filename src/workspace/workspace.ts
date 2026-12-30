@@ -5,6 +5,7 @@ import Library from './Library.vue'
 import TopBar from './TopBar.vue'
 import NoteCard from './NoteCard.vue'
 
+declare const NoteMedia:{summary(text:string):string}
 declare const __PILOT_VERSION__:string
 export const version=__PILOT_VERSION__
 document.title+=' · '+version
@@ -16,6 +17,9 @@ interface Note {
  title:string
  body:string
  time:number
+ folder?:string
+ folderProject?:string
+ tags?:string[]
  organizedCount?:number
  sourceLinks?:{name:string,url:string}[]
 }
@@ -56,6 +60,7 @@ export function library(api:Bindings){
  }
  for(const btn of shortcuts)btn.onclick=()=>choose(Number(btn.dataset.mode))
  document.getElementById('clearLibrary')!.onclick=()=>{choose(0);search.focus()}
+ document.getElementById('classifyNote')!.onclick=()=>assign.click()
  assign.onclick=()=>{
   document.getElementById('memoryHub')!.click()
   document.querySelector<HTMLDetailsElement>('#projectSettings')!.open=true
@@ -79,7 +84,10 @@ export function library(api:Bindings){
   let index=0,pending=0
   const ordered=pins.size?[...notes.filter(n=>pins.has(n.id)),...notes.filter(n=>!pins.has(n.id))]:notes
   for(const n of ordered){
-   if(q&&!n.title.toLowerCase().includes(q)&&!n.body.toLowerCase().includes(q)&&
+   if(q.startsWith('#')&&q.length>1){if(!n.tags?.some(t=>t.toLowerCase()===q.slice(1)))continue}
+   else if(q.startsWith('@')&&q.length>1){if(project(n.id)?.toLowerCase()!==q.slice(1))continue}
+   else if(q.startsWith('/')&&q.length>1){if(search.dataset.project&&project(n.id)!==search.dataset.project||n.folder?.toLowerCase()!==q.slice(1)||n.folderProject!==project(n.id))continue}
+   else if(q&&!n.title.toLowerCase().includes(q)&&!n.body.toLowerCase().includes(q)&&
       !n.sourceLinks?.some(l=>l.name.toLowerCase().includes(q)||l.url.toLowerCase().includes(q)))continue
    let count=0
    if(n.time>0){
@@ -99,6 +107,8 @@ export function library(api:Bindings){
    if(!row){
     row={host:document.createElement('div'),preview:'',select:()=>void api.select(n)}
     row.host.className='noteRow'
+    row.host.draggable=n.time>0
+    row.host.ondragstart=e=>e.dataTransfer?.setData('application/x-suiye-note',n.id)
     cache.set(n,row)
    }
    const changed=row.body!==n.body||row.links!==n.sourceLinks
@@ -116,7 +126,7 @@ export function library(api:Bindings){
    if(row.pinned!==pinned||row.organized!==organized||row.title!==n.title||row.time!==n.time||row.active!==active){
     const date=n.time>0?new Date(n.time).toLocaleDateString():''
     render(h(NoteCard,{title:n.title||'无标题笔记',preview:row.preview,
-     details:[row.source,date,n.body.length+' 字'].filter(Boolean).join(' · '),
+     details:[row.source,date,NoteMedia.summary(n.body).length+' 字'].filter(Boolean).join(' · '),
      organized,pinned,mark:active&&count?()=>document.getElementById('organize')?.click():undefined,
      pin:()=>{
       const key='suiye.pin.'+n.id

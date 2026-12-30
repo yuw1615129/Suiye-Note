@@ -32,7 +32,7 @@ def install(dist, version):
     with zipfile.ZipFile(io.BytesIO(data)) as z:
         names=z.namelist()
         require(len(names)==len(set(n.lower() for n in names)) and all(
-            re.fullmatch(r'[A-Za-z0-9_-]+\.[a-z0-9]+',n) for n in names), 'Invalid paths')
+            n=='mermaid.min.js' or re.fullmatch(r'[A-Za-z0-9_-]+\.[a-z0-9]+',n) for n in names), 'Invalid paths')
         expected={n:z.read(n) for n in names}
     manifest=json.loads(expected['manifest.json'])
     require(manifest['version']==version and manifest['manifest_version']==3 and

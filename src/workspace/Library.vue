@@ -30,10 +30,11 @@ function feedback(){
 <template>
 <header><b class="logo">随页摘录</b><small>{{ version }}</small><button id="closeLibrary" aria-label="收起笔记栏" aria-keyshortcuts="Alt+B" title="收起笔记栏 (Alt+B)"></button></header>
 <div id="libGrip" role="separator" tabindex="0" aria-label="调整笔记栏宽度" aria-orientation="vertical" title="拖动调整笔记栏，双击复位"></div>
-<div id="libraryTabs"><button id="notesTab">笔记库</button><button id="outlineTab">大纲</button></div>
+<div id="libraryTabs"><button id="notesTab">笔记库</button><button id="outlineTab">大纲</button><button id="classifyNote" title="项目、一级文件夹和标签">分类</button></div>
 <div id="outlineTree" hidden></div>
 <button class="primary" id="add">＋　新建笔记</button>
-<input id="search" placeholder="搜索笔记或来源…" aria-label="搜索笔记" />
+<input id="search" placeholder="搜索 · @项目 /文件夹 #标签" aria-label="搜索笔记" />
+<details id="catalog"><summary>项目与标签</summary><div id="categoryTree"></div></details>
 <div class="quickFilters" role="group" aria-label="快速筛选">
 <button type="button" data-mode="0" title="清空搜索与筛选">全部</button>
 <button type="button" data-mode="4" title="含未整理摘录的笔记篇数">待整理 <span id="pendingNotes"></span></button>

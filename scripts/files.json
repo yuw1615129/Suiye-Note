@@ -33,7 +33,10 @@
     "index.html": "src/workspace/workspace.html",
     "app.js": "src/workspace/workspace.js",
     "workspace-vue.js": "build/workspace-vue.js",
-    "panel-vue.js": "build/panel-vue.js"
+    "panel-vue.js": "build/panel-vue.js",
+    "media.js": "src/editor/media.js",
+    "diagram.html": "src/editor/diagram.html",
+    "mermaid.min.js": "node_modules/mermaid/dist/mermaid.min.js"
   },
   "pages": {
     "index": [
@@ -41,6 +44,7 @@
       "diag.js",
       "source-url.js",
       "capture.js",
+      "media.js",
       "commands.js",
       "prompts.js",
       "prompt-center.js",
@@ -64,6 +68,7 @@
       "diag.js",
       "source-url.js",
       "capture.js",
+      "media.js",
       "commands.js",
       "prompts.js",
       "prompt-center.js",
@@ -77,6 +82,10 @@
       "notedb.js",
       "markdown.js",
       "recall.js"
+    ],
+    "diagram": [
+      "mermaid.min.js",
+      "media.js"
     ]
   },
   "permissions": {

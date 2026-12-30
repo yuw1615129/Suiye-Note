@@ -49,5 +49,23 @@ with sync_playwright() as p:
   load(original,1)
   expect(t.locator('#importReview')).to_contain_text('曾永久删除')
   t.click('#applyReview')
+  for i in range(3):
+   t.click('#add');t.fill('#title','批量删除'+str(i))
+   t.once('dialog',lambda d:d.accept())
+   t.click('#safety');t.click('#recycleTab');t.click('#trashNote')
+   wait_state(t,'!el("vault").open')
+  t.click('#trashHub');t.click('#purgeOptions summary')
+  keys=t.locator('#purgeTarget option').evaluate_all('rows=>rows.map(o=>o.value)')
+  assert len(keys)==3
+  t.evaluate('''()=>{let attempts=0;window.oldWrite=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){
+   if(k.startsWith('suiye.deleted.')&&++attempts===2)throw Error('quota')
+   oldWrite.call(this,k,v)
+  }}''')
+  t.once('dialog',lambda d:d.accept());t.click('#purgeAll')
+  expect(t.locator('#vaultMsg')).to_contain_text('已永久删除 2 篇，跳过 0 篇，失败 1 篇')
+  assert t.evaluate('keys=>keys.map(k=>!!NoteDB.getItem(k))',keys)==[False,True,False]
+  t.evaluate('Storage.prototype.setItem=oldWrite;void 0')
+  t.click('#closeVault')
+  purge()
   assert not errors
  finally:c.close()

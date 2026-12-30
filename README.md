@@ -6,7 +6,7 @@
 
 ## 快速开始
 
-1. 从 Releases 下载扩展包 **Suiye-Note-1.1.1.zip**，解压到长期保留的目录。核对同一版本 SHA256.txt。GitHub 自动生成的源码 ZIP 需要先构建。
+1. 从 Releases 下载扩展包 **Suiye-Note-1.1.3.zip**，解压到长期保留的目录。核对同一版本 SHA256.txt。GitHub 自动生成的源码 ZIP 需要先构建。
 2. 打开 chrome://extensions，启用开发者模式，选择「加载已解压的扩展程序」，选中直接包含 manifest.json 的目录。
 3. 在普通网页点击扩展图标，选中一段文字，点击「＋ 摘录」。在侧栏添加想法，或点「全屏整理」打开工作台。
 
@@ -26,7 +26,7 @@ python -m pip install playwright==1.62.0
 npm run package
 ```
 
-产物在 dist/1.1.1/ext。构建会执行完整回归。单独构建请运行 npm run build，加载 build/ext。详见[开发与测试](docs/development/build.md)。
+产物在 dist/1.1.3/ext。构建会执行完整回归。单独构建请运行 npm run build，加载 build/ext。详见[开发与测试](docs/development/build.md)。
 
 ## 仓库导航
 

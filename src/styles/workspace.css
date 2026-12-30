@@ -232,3 +232,21 @@ dialog.promptBox{width:min(440px,92vw);max-height:90vh;overflow:auto;padding:18p
 .promptBox output{color:#925002;overflow-wrap:anywhere}
 .promptBox [type=submit]{background:#6249c5;color:white;border-radius:9px;padding:8px 12px}
 .promptBox::backdrop{background:#20183645}
+.categoryFields{display:grid;gap:8px;margin:12px 0}
+.categoryFields label{display:grid;gap:4px}
+.categoryFields input{min-width:0;width:100%;box-sizing:border-box}
+.categoryFields small{color:var(--muted)}
+
+#catalog{max-height:28vh;overflow:auto;flex:none;font-size:13px}
+#catalog summary{cursor:pointer;padding:5px;color:var(--accent);overflow-wrap:anywhere}
+#categoryTree div{display:flex;align-items:center;padding-left:10px}
+#categoryTree button:first-child{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#library.treeMode #catalog{display:none}
+.categoryDialog{width:min(420px,92vw);border:1px solid var(--border);border-radius:16px;color:inherit}
+.categoryDialog>input{width:100%;border:1px solid var(--border)}
+.categoryChoices{max-height:40vh;overflow:auto;margin:12px 0}
+.categoryChoices label{display:block;padding:6px;overflow-wrap:anywhere}
+.categoryDialog button{color:var(--accent)}
+#library:has(#catalog[open]){overflow-y:auto;gap:6px}
+#library:has(#catalog[open]) nav:not(:empty){min-height:140px}
+#library:has(#catalog[open]) #catalog{max-height:24vh}

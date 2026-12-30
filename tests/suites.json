@@ -37,6 +37,7 @@
     "tests/e2e/editor/test_editor_host.py",
     "tests/e2e/editor/test_outline_state.py",
     "tests/e2e/editor/test_toolbar_parity.py",
+    "tests/e2e/editor/test_media.py",
     "tests/e2e/sidepanel/test_component.py",
     "tests/e2e/sidepanel/test_layout.py",
     "tests/e2e/sidepanel/test_panel.py",
@@ -128,6 +129,7 @@
       "tests/performance/test_editor_stability.py",
       "tests/e2e/capture/test_sources.py",
       "tests/e2e/editor/test_toolbar_parity.py",
+      "tests/e2e/editor/test_media.py",
       "tests/integration/storage/test_restore.py",
       "tests/e2e/capture/test_quote_boundary.py",
       "tests/e2e/editor/test_outline_state.py",
@@ -265,6 +267,7 @@
       "tests/e2e/capture/test_source_manager.py",
       "tests/e2e/capture/test_sources.py",
       "tests/e2e/editor/test_toolbar_parity.py",
+      "tests/e2e/editor/test_media.py",
       "tests/e2e/workspace/test_tools.py",
       "tests/e2e/capture/test_web_reading.py",
       "tests/e2e/workspace/test_workspace.py"

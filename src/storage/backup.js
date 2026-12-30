@@ -5,6 +5,14 @@ function transferCheck(ok){
 function transferNote(n){
  transferCheck(typeof n?.title==='string'&&typeof n.body==='string')
  const row={...(Number.isFinite(n.createdAt)?{createdAt:n.createdAt}:{}),title:n.title,body:n.body,time:Number.isFinite(n.time)?n.time:Date.now()}
+ if(n.tags!=null){
+  transferCheck(Array.isArray(n.tags)&&n.tags.length<=20&&n.tags.every(t=>typeof t==='string'&&t.trim()&&t.length<=40))
+  row.tags=[...new Set(n.tags)]
+ }
+ if(n.folder!=null){
+  transferCheck(typeof n.folder==='string'&&n.folder.length<=48&&!/[\\/]/.test(n.folder)&&typeof n.folderProject==='string'&&n.folderProject.length<=48)
+  row.folder=n.folder;row.folderProject=n.folderProject
+ }
  if(n.sourceLinks!=null){
   transferCheck(Array.isArray(n.sourceLinks))
   row.sourceLinks=n.sourceLinks.map(l=>{
@@ -64,11 +72,13 @@ function makeBackup(full,stamp=Date.now(),draftId=crypto.randomUUID(),damaged=[]
  for(const [i,n] of source.entries()){
   try{
    const row=transferNote(n)
+   if(!full){delete row.folder;delete row.folderProject;delete row.tags}
    row.id=draft&&i===source.length-1?draftId:n.id
    if(n.importIds?.length&&row.id===n.id)row.importIds=lineage(n,true).filter(x=>x!==n.id)
    if(full){
     if(n.organizedCount>0&&n.organizedCount===quotes(n.body).length)row.organizedCount=n.organizedCount
     const project=projectFor(n.id)
+    if(row.folderProject!==project){delete row.folder;delete row.folderProject}
     if(project)row.project=project
    }
    notes.push(row)
@@ -200,7 +210,7 @@ function protectDeleted(id,time){
 }
 function planCopies(rows,full,additional=[]){
  const held=new Set(additional.map(x=>x.id))
- const key=(n,project)=>JSON.stringify([n.title,n.body,n.clips||[],n.sourceLinks||[],project])
+ const key=(n,project)=>JSON.stringify([n.title,n.body,n.clips||[],n.sourceLinks||[],project,...(full?[n.folder,n.folderProject,n.tags]:[])])
  const counts=new Map(),trash=new Set(),ids=new Map()
  for(const n of snapshot(undefined,true)){
   const k=key(full?transferNote(n):n,full?projectFor(n.id):'')
@@ -233,6 +243,7 @@ function planCopies(rows,full,additional=[]){
 function portableRows(batch){
  return batch.map((source,index)=>{
   const n=transferNote(source),project=transferProject(source.project)
+  if(n.folder)transferCheck(!!project&&n.folderProject===project)
   if(source.organizedCount!=null){
    transferCheck(Number.isSafeInteger(source.organizedCount)&&source.organizedCount>0)
    if(source.organizedCount===quotes(n.body).length)n.organizedCount=source.organizedCount

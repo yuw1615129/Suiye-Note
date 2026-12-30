@@ -47,6 +47,7 @@
  send.onclick=async()=>{
   const cfg=window.quickChat.settings()
   if(active||!ai.open||!payload||!cfg.key||destination!==new URL(cfg.url).host+' · '+cfg.model)return
+  if(/data:image\//i.test(payload)){out.textContent='请移除内嵌图片';return}
   const req=active=new AbortController()
   const timer=setTimeout(()=>req.abort(),90000)
   send.disabled=true;out.textContent='排查中，关闭可停止'

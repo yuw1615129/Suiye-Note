@@ -343,11 +343,11 @@ async function copyLocal(){
 }
 watch(()=>props.note,k=>switchNote(k||''))
 const deliveries=new Set<string>()
-function receive(text:string,uid:string,url?:string,pos?:number){
+function receive(text:string,uid:string,url?:string,pos?:number,task?:string){
  if(deliveries.has(uid))return true
  const t=thread.value
  let ref:Ref|undefined
- const label=pos==null?'网页选区':'摘录内容'
+ const label=task?'笔记选区':pos==null?'网页选区':'摘录内容'
  if(pos!=null){
   const item=choices(id.value).find(x=>x.ref?.pos===pos)
   if(!item||item.text.slice(item.text.indexOf('\n')).replace(/^> /gm,'').trim()!==text){
@@ -364,7 +364,7 @@ function receive(text:string,uid:string,url?:string,pos?:number){
  const mat={uid,kind:'web',label,text,ref}
  if(!t.material)t.material=mat
  else t.extra=[...t.extra||[],mat]
- if(pos==null&&!busyChat.value&&!t.draft.trim())t.draft='请解释这段内容，并提炼核心观点。'
+ if(pos==null&&!busyChat.value&&!t.draft.trim())t.draft=task==='提问'?'':task==='润色'?'请润色所选文字，保留原意和格式。':'请解释这段内容，并提炼核心观点。'
  deliveries.add(uid)
  if(deliveries.size>64)deliveries.delete(deliveries.values().next().value!)
  message.value=busyChat.value?'新材料已留给下一轮':'已添加材料，尚未发送'
@@ -524,6 +524,11 @@ const packet=computed(()=>{
  return rows
 })
 const units=computed(()=>packet.value.reduce((n,r)=>n+r.content.length,0))
+// Rough input estimate only. Providers tokenize differently.
+const inputEstimate=computed(()=>Math.ceil(packet.value.reduce((sum,row)=>{
+ const ascii=row.content.match(/[\x00-\x7f]/g)?.length||0
+ return sum+ascii/4+row.content.length-ascii
+},0)))
 async function send(){
  if(currentGroup!==groupOf()){checkProject();return}
  const t=thread.value,q=t.draft.trim(),m=t.material,g=groupOf(),originalPacket=packet.value
@@ -568,6 +573,7 @@ async function send(){
  if(t.provider&&t.provider!==route){message.value='服务商或模型已变化，请新建对话以隔离历史';return}
  if(units.value>24000){message.value='超过 24000 字符，请新建对话或缩短材料';return}
  const messages=packet.value
+ if(/data:image\//i.test(JSON.stringify(messages))){message.value='含内嵌图片，请选择纯文字发送';return}
  const controller=new AbortController()
  request=controller;busyChat.value=true;message.value='正在生成…'
  const timer=setTimeout(()=>controller.abort(),90000)
@@ -683,7 +689,7 @@ function append(answer:string){
  </div>
  <small role="status" v-show="message">{{message}}</small>
  <div class="contextControls"><select id="chatDepth" aria-label="携带历史轮数" v-model.number="depth" :disabled="busyChat"><option v-for="n in [0,2,4,8]" :value="n">{{n?'最近 '+n+' 轮':'不带历史'}}</option></select>
- <details id="chatPacket"><summary>查看发送内容 · {{units}} / 24000 字符</summary><p v-for="(part,i) in packet" :key="i">{{part.content}}</p></details></div>
+ <details id="chatPacket"><summary>查看发送内容 · {{units}} / 24000 字符 · 约 {{inputEstimate}} tokens</summary><small>发送后，所选服务商会收到以下材料和历史。输入量为粗估，回复也可能计费，以服务商账单为准。</small><p v-for="(part,i) in packet" :key="i">{{part.content}}</p></details></div>
  <button v-if="panel" id="linkPage" :disabled="busyChat" :aria-pressed="webOn" @click="linkPage">{{webOn?'网页选区联动中 · 停止':'联动网页选区…'}}</button>
  <button v-if="materials.length>1" class="quoteFold" :aria-expanded="!foldQuotes" @click="foldQuotes=!foldQuotes">{{foldQuotes?'展开':'收起'}} · 随问题发送 {{materials.length}} 条材料</button>
  <section ref="tray" v-if="materials.length" v-show="!foldQuotes||materials.length===1" class="quotesTray"  aria-label="随问题发送的材料">

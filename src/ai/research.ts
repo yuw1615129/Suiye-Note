@@ -95,6 +95,7 @@ export async function passages(ids:{id:string}[],query:string,group:string,cance
   const n=read(id)
   if(!n||group&&project(id)!==group)continue
   for(const line of n.body.matchAll(/[^\r\n]+/g)){
+   if(/data:image\//i.test(line[0]))continue
    if(!words.every(w=>line[0].includes(w)))continue
    const at=line[0].indexOf(words[0])
    if(at<0)continue

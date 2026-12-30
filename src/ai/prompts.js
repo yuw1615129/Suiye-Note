@@ -160,6 +160,7 @@ const PromptStore=(()=>{
   section.append('仅发送选中文字与分类到 '+host+' · '+cfg.model+'。取消保存无法撤回请求。',act,label)
   async function run(){
    if(active||!d.open)return
+   if(/data:image\//i.test(text)){section.textContent='含内嵌图片，请选择纯文字命名';return}
    const ctrl=new AbortController()
    active=ctrl
    const name=field('label').value,category=field('category').value

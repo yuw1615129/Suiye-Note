@@ -114,13 +114,15 @@ body.focus{grid-template-columns:clamp(215px,19vw,300px) minmax(0,1fr)}
 #body .cm-line.sourceEnd{border-radius:0 0 10px 0}
 .sourceJump{display:inline-block;margin-left:12px;color:#5647b2;text-decoration:none;font:12px/1.7 "Segoe UI",sans-serif;overflow-wrap:anywhere}
 .sourceJump:hover{text-decoration:underline}
-#body .selectionBar{display:flex;gap:2px;padding:4px;background:#29263f;border:none;border-radius:10px;box-shadow:0 5px 16px #201d462c}
+#body .selectionBar{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:5px;max-width:min(94vw,610px);box-sizing:border-box;background:#29263f;border:1px solid #474361;border-radius:11px;box-shadow:0 5px 16px #201d462c}
 #body .cm-editor:not(.cm-focused) .selectionBar{visibility:hidden}
-#body .selectionBar button{background:transparent;color:white;font:600 14px/22px "Segoe UI",sans-serif;padding:4px 10px;border-radius:6px}
+#body .selectionBar button{background:transparent;color:white;font:600 13px/21px "Segoe UI",sans-serif;padding:4px 8px;min-height:29px;white-space:nowrap;border:none;border-radius:6px;cursor:pointer}
 #body .selectionBar button:hover{background:#534c74}
-#body .selectionBar button:nth-child(2){font-style:italic}
-#body .selectionBar button:nth-child(3){text-decoration:line-through}
-#body .selectionBar button:last-child{color:#dfd9ff;background:#5e4ebe}
+#body .selectionBar button[title="斜体"]{font-style:italic}
+#body .selectionBar button[title="删除线"]{text-decoration:line-through}
+#body .selectionBar button[title="下划线"]{text-decoration:underline}
+#body .selectionBar button[title="预览选区润色"],#body .selectionBar button[title="问 AI"]{background:#6951c7}
+#body .annotatedText{border-bottom:2px dotted #b37916;background:#fff2b5;cursor:help}
 #body .ruleText{display:inline-block;width:100%;color:transparent;background:linear-gradient(#e2dff2,#e2dff2) center/100% 1px no-repeat}
 #body .cm-line.sourceBody:has(>br:only-child){line-height:12px}
 #body .cm-line.sourceHead{line-height:2.4}
@@ -373,3 +375,9 @@ body:not(.libraryClosed) #toggleLibrary{display:none}
 #backupSummary{font-size:14px;color:#5946b5;line-height:1.7}
 #backupDialog header:last-child{margin-top:18px;justify-content:flex-end;gap:12px}
 #actions{flex-wrap:wrap}
+
+#body .gridRow{display:inline-flex;width:100%;vertical-align:top;color:inherit;white-space:normal;cursor:text}
+#body .gridRow>span{flex:1 1 0;min-width:0;padding:4px 8px;border:1px solid #ddd9ef;overflow-wrap:anywhere}
+#body .gridRow>span+span{border-left:0}
+#body .gridHeading{background:#f3f1fc;color:#423678;font-weight:600}
+#body .cm-line.gridDivider{line-height:3px;font-size:1px}

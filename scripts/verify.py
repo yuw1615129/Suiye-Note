@@ -31,7 +31,7 @@ with tempfile.TemporaryDirectory(dir=root/'build') as tmp:
  ext.mkdir()
  for name,path in assets.items():shutil.copyfile(path,ext/name)
  base=root/'public'
- write(ext/'THIRD-PARTY.txt',load(root/'THIRD_PARTY_NOTICES.md')+'\n'+load(root/'LICENSE')+'\n'+load(base/'THIRD-PARTY.txt')+f'\nVue {vue}\n'+load(root/'node_modules/vue/LICENSE'))
+ write(ext/'THIRD-PARTY.txt',load(root/'THIRD_PARTY_NOTICES.md')+'\n'+load(root/'LICENSE')+'\n'+load(base/'THIRD-PARTY.txt')+f'\nVue {vue}\n'+load(root/'node_modules/vue/LICENSE')+'\nMermaid 13.0.0\n'+load(root/'node_modules/mermaid/LICENSE')+'\n'+load(root/'node_modules/mermaid/THIRD_PARTY_NOTICES'))
  shutil.copyfile(base/'manifest.json',ext/'manifest.json')
  base=root/'src/styles'
  for css,extra in [('panel.css','tokens.css'),('style.css','workspace.css')]:

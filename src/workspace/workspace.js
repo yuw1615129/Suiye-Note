@@ -10,6 +10,10 @@ const body=WorkspaceUI.attachEditor(host,{
  shortcut:e=>editorShortcut(e),
  quotes,button,statusText:s=>statusText(s),
  inline:marker=>inline(marker),insertLink:()=>insertLink(),
+ tools:()=>editorActions,
+ askSelection(task){
+  openReuse('selection','custom',task==='解释'?'请解释选中文字，说明核心含义并举例。':'针对选中文字，我的问题是：')
+ },
  polish(){
   range.selectedIndex=1;manualRange=true;scope()
   showCard(true,false);preview('润色文字')
@@ -65,7 +69,7 @@ function sources(n,includeLinks=true){
  return map
 }
 function summary(text){
- return text.replace(/^> 原文摘录自 .+$/gm,'')
+ return NoteFormat.clean(text).replace(/^> 原文摘录自 .+$/gm,'')
   .replace(/^\s*(?:`{3,}.*|~{3,}.*|---+)$/gm,'')
   .replace(/^\s*(?:>\s*|#{1,6}\s+|(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s*)?)/gm,'')
   .replace(/!?\[([^\]]+)\]\([^)]*\)/g,'$1')
@@ -169,7 +173,136 @@ const libraryUI=WorkspaceUI.library({
   if(matchMedia('(max-width:620px)').matches)showLibrary(false)
  }
 })
-function list(){libraryUI(notes,current)}
+const catalog=el('catalog'),tree=el('categoryTree')
+const projectOf=n=>localStorage.getItem('suiye.project.v1.'+n.id)||''
+function catalogFilter(query,project=''){
+ el('search').value=query
+ el('search').dataset.project=project
+ el('filter').selectedIndex=0
+ list()
+}
+const folderKey=(g,f)=>'suiye.folder.v1.'+JSON.stringify([g,f])
+function manageCategory(group,folder,tag,items,move){
+
+ const d=document.createElement('dialog'),title=document.createElement('h3')
+ d.className='categoryDialog'
+ title.textContent=tag?'标签 · '+tag:group+' / '+(folder||'移动笔记')
+ const name=document.createElement('input')
+ name.maxLength=tag?40:48;name.placeholder=tag?'新标签名称':'目标文件夹，留空移出'
+ name.value=move||tag||folder
+ const box=document.createElement('div'),msg=document.createElement('p')
+ box.className='categoryChoices';msg.role='status'
+ d.append(title,name,box,msg)
+ const batch=items.map(n=>{
+  const row=document.createElement('label'),check=document.createElement('input')
+  check.type='checkbox';check.checked=!!(move||folder||tag)||n===current
+  row.append(check,document.createTextNode(n.title||'无标题笔记'));box.append(row)
+  return {n,check,rev:versions.get(prefix+n.id)}
+ })
+ async function apply(all,remove){
+  const value=remove?'':name.value.trim()
+  if(!remove&&(!value&&(tag||all)||/[\\/]/.test(value)||tag&&/[,，#]/.test(value))){msg.textContent='请填写有效名称';return}
+  const targets=batch.filter(x=>all||x.check.checked)
+  if(!targets.length&&!(folder&&all&&!items.length)){msg.textContent='请先选择笔记';return}
+  const pinned=folder&&localStorage.getItem(folderKey(group,folder))
+  if(remove&&!confirm('移除 '+targets.length+' 篇笔记的此项分类？笔记正文会保留。'))return
+  let done=0
+  d.inert=true
+  try{
+   await navigator.locks.request('suiye:memory',async()=>{
+    for(const {n,rev} of targets){
+     try{
+      await navigator.locks.request('suiye:note:'+n.id,async()=>{
+       if(!rev||!notes.includes(n)||versions.get(prefix+n.id)!==rev||n===current&&dirty||!tag&&projectOf(n)!==group)return
+       const next={...n}
+       if(tag){
+        next.tags=[...new Set(n.tags.map(t=>t===tag?value:t).filter(Boolean))]
+        if(!next.tags.length)delete next.tags
+       }else if(value){next.folder=value;next.folderProject=group}
+       else{delete next.folder;delete next.folderProject}
+       await persist(next)
+       for(const k of ['folder','folderProject','tags'])if(next[k]===undefined)delete n[k];else n[k]=next[k]
+       done++
+      })
+     }catch{continue}
+    }
+    if(pinned&&all&&done===targets.length){
+     if(value===folder)return
+     if(value)localStorage.setItem(folderKey(group,value),'1')
+     localStorage.removeItem(folderKey(group,folder))
+    }
+   })
+  }catch{msg.textContent='无法完成写入，请核对本地空间与分类';return}
+  finally{d.inert=false;list()}
+  const result='已更新 '+done+' 篇，跳过或失败 '+(targets.length-done)+' 篇'
+  if(done===targets.length){d.close();catalogFilter('');statusText(result)}
+  else msg.textContent=result+'，请重新打开分类核对版本或存储空间'
+ }
+ button(d,'关闭',()=>d.close())
+ if(!tag&&items.length)button(d,'移动所选',()=>apply(false,false))
+ if(tag||folder){
+  button(d,'全部重命名',()=>apply(true,false))
+  button(d,tag?'删除标签':'删除文件夹',()=>apply(true,true))
+ }
+ d.onclose=()=>d.remove();document.body.append(d);d.showModal()
+}
+function drawCatalog(){
+ if(!catalog.open)return
+ const expanded=new Set(Array.from(tree.querySelectorAll('details[open]'),d=>d.dataset.name))
+ const groups=new Map(),tags=new Map()
+ function add(map,key,n){if(!map.has(key))map.set(key,[]);map.get(key).push(n)}
+ for(const n of notes){
+  if(n.time<=0)continue
+  const g=projectOf(n)
+  if(g)add(groups,g,n)
+  for(const tag of n.tags||[])add(tags,tag,n)
+ }
+ tree.replaceChildren()
+ function entry(host,label,items,query,g,folder,tag){
+  const row=document.createElement('div');host.append(row)
+  button(row,label+' · '+items.length,()=>catalogFilter(query,folder?g:''))
+  const more=button(row,'…',async()=>{if(!dirty||await save())manageCategory(g,folder,tag,items)})
+  more.title='管理'+label
+  if(folder){
+   row.ondragover=e=>{if(e.dataTransfer.types.includes('application/x-suiye-note'))e.preventDefault()}
+   row.ondrop=async e=>{
+    e.preventDefault()
+    const n=notes.find(item=>item.id===e.dataTransfer.getData('application/x-suiye-note'))
+    if(!n||projectOf(n)!==g)return statusText('只支持在同一项目内移动')
+    if(!dirty||await save())manageCategory(g,'','',[n],folder)
+   }
+  }
+ }
+ const empty=new Map()
+ for(const k of Object.keys(localStorage)){
+  if(!k.startsWith('suiye.folder.v1.'))continue
+  try{
+   const [g,name]=JSON.parse(k.slice('suiye.folder.v1.'.length))
+   if(typeof g==='string'&&typeof name==='string')add(empty,g,name)
+  }catch{continue}
+ }
+ for(const [g,items] of groups){
+  const section=document.createElement('details'),head=document.createElement('summary')
+  section.dataset.name=g;section.open=expanded.has(g);head.textContent=g+' · '+items.length
+  section.append(head);tree.append(section)
+  entry(section,'全部笔记',items,'@'+g,g,'','')
+  button(section,'＋ 新建空文件夹',()=>{
+   const name=prompt('一级文件夹名称（空文件夹仅保存在此浏览器）')?.trim()
+   if(!name)return
+   if(name.length>48||/[\\/]/.test(name))return statusText('名称最多 48 字，不支持多级路径')
+   try{localStorage.setItem(folderKey(g,name),'1');drawCatalog()}catch{statusText('文件夹未保存，请检查空间')}
+  })
+  const folders=new Map()
+  for(const name of empty.get(g)||[])folders.set(name,[])
+  for(const n of items)if(n.folder&&n.folderProject===g)add(folders,n.folder,n)
+  for(const [folder,rows] of folders)entry(section,folder,rows,'/'+folder,g,folder,'')
+ }
+ for(const [tag,items] of tags)entry(tree,'#'+tag,items,'#'+tag,'','',tag)
+ if(!tree.childElementCount)button(tree,'为当前笔记设置分类',()=>el('classifyNote').click())
+}
+catalog.ontoggle=drawCatalog
+el('search').addEventListener('input',()=>{delete el('search').dataset.project})
+function list(){libraryUI(notes,current);drawCatalog()}
 function updateTrash(){
  let count=0
  for(const [key,raw] of versions)if(raw?.includes('"deletedAt"')&&parseStoredNote(raw,key.slice(prefix.length))?.deletedAt)count++
@@ -424,7 +557,7 @@ function renderSources(note,items){
 function render(){
  const items=quotes(body.value),count=items.length
  renderSources(current,items)
- el('words').textContent=body.value.length+' 字符'+(count?' ·':'')
+ el('words').textContent=NoteMedia.summary(body.value).length+' 字符'+(count?' ·':'')
  const info=documentInfo(body.value)
  const tasks=info.tasks??=[...info.prose.matchAll(/^[ \t]*- \[([ xX])\] /gm)]
  const progress=el('progress')
@@ -468,6 +601,7 @@ function view(){
  if(mode===3){
   const y=read.scrollTop
   read.innerHTML=renderMd(body.value)
+  void NoteMedia.hydrate(read)
   read.scrollTop=y
  }
  modeButtons.get(3).textContent=mode===3?'返回编辑':'完整预览'
@@ -642,7 +776,7 @@ async function copy(text,message='已复制'){
  if(!text)return statusText('暂无可复制内容')
  try{await navigator.clipboard.writeText(text);statusText(message)}catch{statusText('复制失败，请手动复制')}
 }
-el('export').onchange=e=>{
+el('export').onchange=async e=>{
  const i=e.target.selectedIndex;e.target.selectedIndex=0
  if(i===5||i===7){
   const items=quotes(body.value)
@@ -652,9 +786,53 @@ el('export').onchange=e=>{
     !confirm('摘录块内有疑似个人批注，会一并包含在引用流中。继续使用原文吗？取消后可将批注移出引用块。'))return
  }
  const md=reuseMaterial('full')
+ if(i===8||i===9){
+  const name=exportStem(title.value)
+  const images=[]
+  let fence=''
+  const text=md.split('\n').map(line=>{
+   const prev=fence
+   fence=nextFence(line,fence)
+   if(prev||fence)return line
+   if(i===8)return NoteFormat.clean(line)
+   return line.replace(/(!\[[^\]\n]*\]\()data:image\/(webp|png|jpeg);base64,([a-zA-Z0-9+/]+=*)\)/g,(_,lead,ext,data)=>{
+    const file='image-'+(images.length+1)+'.'+ext
+    images.push({file,data})
+    return lead+'assets/'+file+')'
+   })
+  }).join('\n')
+  if(i===8)return download(name+'.md',text)
+  if(!window.showDirectoryPicker)return statusText('当前浏览器不支持文件夹导出')
+  try{
+   const root=await window.showDirectoryPicker({mode:'readwrite'})
+   const dir=await root.getDirectoryHandle('note-'+crypto.randomUUID(),{create:true})
+   async function put(folder,file,content){
+    const stream=await (await folder.getFileHandle(file,{create:true})).createWritable()
+    try{await stream.write(content);await stream.close()}
+    catch(err){await stream.abort().catch(()=>{});throw err}
+   }
+   if(images.length){
+    const assets=await dir.getDirectoryHandle('assets',{create:true})
+    for(const {file,data} of images)await put(assets,file,Uint8Array.from(atob(data),c=>c.charCodeAt(0)))
+   }
+   await put(dir,name+'.md',text)
+   statusText('已导出至 '+dir.name+' · '+images.length+' 张图片')
+  }catch(err){statusText(err.name==='AbortError'?'已取消导出':'导出失败，请检查目录权限及残留文件')}
+  return
+ }
  if(i===6||i===7)return openReuse(i===6?'full':'quotes')
  if(i>=1&&i<=3){
   const file=noteFile(title.value,md,['','md','txt','html'][i])
+  if(i===3){
+   const box=document.createElement('div')
+   box.innerHTML=file.text
+   for(const remote of box.querySelectorAll('button.remoteImage')){
+    const a=document.createElement('a')
+    a.href=remote.dataset.src;a.textContent=remote.dataset.alt;remote.replaceWith(a)
+   }
+   await NoteMedia.hydrate(box,true)
+   file.text='<!doctype html><meta charset="utf-8">'+box.innerHTML
+  }
   download(file.name,file.text,file.type)
   statusText('已请求下载 '+file.name)
  }
@@ -895,7 +1073,8 @@ try{
 
 // External appends are never silently written over an open editor.
 window.addEventListener('storage',e=>{
- if(e.key?.startsWith('suiye.project.v1.')&&el('filter').selectedIndex===6){list();return}
+ if(e.key?.startsWith('suiye.folder.v1.')){drawCatalog();return}
+ if(e.key?.startsWith('suiye.project.v1.')&&(catalog.open||el('filter').selectedIndex===6||/^[@/]/.test(el('search').value))){list();return}
  if(e.key==='suiye.project.v1.'+current?.id){list();return}
  if(!e.key?.startsWith(prefix))return
  if(!e.newValue){
@@ -956,7 +1135,7 @@ async function purge(all){
  const batch=[...(all?select.options:select.selectedOptions)].map(o=>[o.value,NoteDB.getItem(o.value)])
  if(!batch.length||!confirm('永久删除'+(all?'全部 '+batch.length+' 篇笔记':'「'+select.selectedOptions[0].text+'」')+'？不可撤销。保留编号与删除时间以防旧备份误恢复。历史快照、已导出文件及独立记忆仍保留。'))return
  el('purgeOne').disabled=el('purgeAll').disabled=true
- let count=0
+ let count=0,failed=0,cleanupFailed=0
  try{
   const copies=new Map()
   for(const key of NoteDB.keys()){
@@ -967,6 +1146,7 @@ async function purge(all){
   }
   for(const [k,raw] of batch){
    const id=k.slice(prefix.length)
+   const before=count
    await navigator.locks.request('suiye:memory',()=>navigator.locks.request('suiye:note:'+id,async()=>{
     if(!raw||!k.startsWith(prefix)||id===current?.id||NoteDB.getItem(k)!==raw)return
     const n=parseStoredNote(raw,id)
@@ -979,7 +1159,10 @@ async function purge(all){
     localStorage.removeItem('suiye.pin.'+id)
     localStorage.removeItem('suiye.project.v1.'+id)
     for(const key of copies.get(id)||[])localStorage.removeItem(key)
-   }))
+   })).catch(()=>{
+    if(count===before)failed++
+    else cleanupFailed++
+   })
   }
  }catch{statusText('部分记录无法清理，请核对回收站')}
  finally{
@@ -987,7 +1170,9 @@ async function purge(all){
   updateTrash()
   if(el('vault').open){
    el('safety').click();el('recycleTab').click()
-   el('vaultMsg').textContent='已永久删除 '+count+' 篇，跳过 '+(batch.length-count)+' 篇'+(count<batch.length?'，请检查存储空间或笔记状态后重试。':'')
+   el('vaultMsg').textContent='已永久删除 '+count+' 篇，跳过 '+(batch.length-count-failed)+' 篇'+
+    (failed?'，失败 '+failed+' 篇':'')+(count<batch.length?'，请检查存储空间或笔记状态后重试。':'')+
+    (cleanupFailed?'，另有 '+cleanupFailed+' 篇附属记录未清理完毕。':'')
   }
  }
 }

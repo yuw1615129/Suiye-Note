@@ -45,6 +45,7 @@ function openReuse(type,id,custom,target,direct=false){
  if(busy){statusText('正在生成，可先停止当前请求');return}
  if(review?.target&&!target){el('warning').textContent='请先接受或拒绝当前修改建议。';return}
  const text=target?.material??reuseMaterial(type),items=quotes(text)
+ if(/data:image\//i.test(text)){statusText('含内嵌图片，请选择纯文字发送');return}
  const label=target?.label??{full:'全文（含标题）',quotes:'引用流（含出处）',selection:'选中片段',paragraph:'当前段落',section:'当前章节',body:'当前正文'}[type]
  const sourceCount=new Set(items.filter(m=>validSource(m[2])).map(m=>{return sourceIdentity(m[2])})).size
  pending={target,note:current,text,type,label,title:title.value,original:body.value,a:body.selectionStart,b:body.selectionEnd,
@@ -54,7 +55,7 @@ function openReuse(type,id,custom,target,direct=false){
  el('aiHeading').textContent=target?'AI 修改预览':'AI 任务预览'
  el('confirm').textContent='确认发送'
  recipe.disabled=!!target
- el('materialInfo').textContent=label+' · '+text.length.toLocaleString()+' 字符'+(target?'':' · '+items.length+' 条摘录 · '+sourceCount+' 个摘录来源')
+ el('materialInfo').textContent=label+' · '+text.length.toLocaleString()+' 字符 · 材料约 '+Math.ceil(text.length-(text.match(/[\x00-\x7f]/g)?.length||0)*0.75)+' tokens（粗估，发送及回复可能计费）'+(target?'':' · '+items.length+' 条摘录 · '+sourceCount+' 个摘录来源')
  el('managePrompt').open=false
  feedback('')
  loadRecipes(id||(type==='quotes'?'digest':'reading'))
@@ -155,6 +156,7 @@ async function submitPrepared(){
   result.textContent='笔记已变化，请重新预览';el('actions').hidden=true;return
  }
  const {note,system,user}=request
+ if(/data:image\//i.test(system+user)){statusText('含内嵌图片，请选择纯文字发送');return}
  if(card.hidden)showCard(true,false)
  review=null;refreshActions()
  setAssistantMode(!!request.target)

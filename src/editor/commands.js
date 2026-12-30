@@ -116,7 +116,13 @@ function listKind(kind){
  if(proseOnly(body.value).slice(start,end)!==body.value.slice(start,end))return statusText('代码区域不转换列表')
  linesAction(kind)
 }
-return {lineBounds,inline,linesAction,codeBlock,insertTable,insertLink,editorShortcut,listKind}
+function insertDiagram(){
+ const {s,start,end}=lineBounds()
+ const source=fence+'mermaid\nflowchart LR\n  A[收集资料] --> B[整理笔记]\n  B --> C[分享成果]\n'+fence+'\n'
+ const insert=(end>start?'\n\n':'')+source
+ insertRange(end,end,insert,end+insert.length)
+}
+return {insertRange,insertDiagram,pickImage:()=>body.pickImage(),lineBounds,selectionMark:()=>body.selectionMark(),inline,linesAction,codeBlock,insertTable,insertLink,editorShortcut,listKind}
 }
 
 function noteMarkdown(title,body){
@@ -148,7 +154,8 @@ headingMenu.id=menu?'headingMenu':'sideHeading'
 const controls=[
  ['B','加粗 Ctrl+B',()=>inline('**')],['I','斜体 Ctrl+I',()=>inline('*')],
  ['S','删除线',()=>inline('~~')],['行内码','行内代码',()=>inline(String.fromCharCode(96))],
- ['❝','引用','> '],['代码块','代码块',codeBlock],['↗','插入链接 Ctrl+K',insertLink],['▦','插入表格',insertTable]
+ ['❝','引用','> '],['代码块','代码块',codeBlock],['↗','插入链接 Ctrl+K',insertLink],['▦','插入表格',insertTable],
+ ['图','插入 Mermaid',cmd.insertDiagram],['图片','插入图片',cmd.pickImage]
 ]
 const more=document.createElement('select')
 more.id='sideInsert';more.setAttribute('aria-label','更多格式和插入');more.add(new Option('插入',''))
@@ -158,7 +165,7 @@ for(const [label,hint,action] of controls){
  if(!menu&&label!=='B'&&label!=='I'){
   more.add(new Option(hint,String(extras.length)));extras.push(fn);continue
  }
- const extra=['行内码','代码块','↗','▦'].includes(label)
+ const extra=['行内码','代码块','↗','▦','图','图片'].includes(label)
  const b=button(extra?menu:bar,extra?hint:label,()=>{closeMenu?.();fn()})
  b.title=hint;b.setAttribute('aria-label',hint)
 }
@@ -185,11 +192,14 @@ function safe({s,start,end}){
 function arm(multi){
  reset()
  const bounds=cmd.lineBounds(),{s,a,b,lines}=bounds
- if(lines.length!==1||!safe(bounds))return notify('请选择一处非摘录、非代码块的格式')
- const mark=['**','~~','*','\x60'].find(m=>a<b&&((s.slice(a,b).startsWith(m)&&s.slice(a,b).endsWith(m)&&b-a>2*m.length)||(s.slice(0,a).endsWith(m)&&s.slice(b).startsWith(m))))
+ if(!safe(bounds))return notify('请选择非摘录、非代码块的格式')
+ const a0=lines.length>1?lines[0].slice(a-bounds.start).replace(/^\s*(?:#{1,6} |[-+>] |\d+\. )/,''):''
+ const mark=cmd.selectionMark()||a0.match(/^(\*{1,3}|~~)(.+)\1$/)?.[1]||['**','~~','*','\x60'].find(m=>a<b&&((s.slice(a,b).startsWith(m)&&s.slice(a,b).endsWith(m)&&b-a>2*m.length)||(s.slice(0,a).endsWith(m)&&s.slice(b).startsWith(m))))
  const block=lines[0].match(/^[ \t]*(#{1,6} |> |- \[[xX ]\] |[-*+] |\d+\. )/)?.[1]
- if(!mark&&!block)return notify('先选中带格式的文字或点击标题、列表、引用行')
- style={mark,block};repeat=multi;brush.setAttribute('aria-pressed','true')
+ const line=lines[0],align=line.match(NoteFormat.alignment)?.[0]||''
+ const css=NoteFormat.parts(line).find(x=>x.from<=a-bounds.start&&x.to>=(lines.length>1?a:b)-bounds.start||x.start===a-bounds.start&&x.end===b-bounds.start)?.style||''
+ if(!mark&&!block&&!css&&!align)return notify('先选中带格式的文字或点击标题、列表、引用行')
+ style={mark,block,css,align};repeat=multi;brush.setAttribute('aria-pressed','true')
  notify(multi?'连续格式刷 · Esc 退出':'选中目标文字应用格式')
 }
 function paint(e){
@@ -197,11 +207,47 @@ function paint(e){
  const bounds=cmd.lineBounds(),{a,b,s,lines}=bounds
  if(!safe(bounds))return notify('不能改写摘录或代码块')
  if(lines.some(line=>line.includes('原文摘录自 [')))return notify('不能创建或修改来源标记')
- const {mark,block}=style
- if(mark){
-  if(a===b)return
-  if(lines.length>1||/\]\(|https?:\/\/|^\s*\[[^\]]+\]:/.test(lines[0]))return notify('请选中单行普通文字')
-  if(!(s.slice(0,a).endsWith(mark)&&s.slice(b).startsWith(mark))&&!(s.slice(a,b).startsWith(mark)&&s.slice(a,b).endsWith(mark)))inline(mark)
+ const {mark,block,css,align}=style
+ if(mark||css||align){
+  if((mark||css)&&a===b)return
+  const endMark=(mark?.match(/~~|\*+|./g)||[]).reverse().join('')
+  let offset=bounds.start
+  const output=[]
+  for(const line of lines){
+   const left=Math.max(0,a-offset),right=Math.min(line.length,b-offset)
+   offset+=line.length+1
+   if(!line.trim()){output.push(line);continue}
+   if(/\]\(|https?:\/\/|^\s*\[[^\]]+\]:|^\s*\|/.test(line))return notify('请避开链接、表格和来源')
+   const prefix=line.match(/^[ \t]*(?:#{1,6} |> |- \[[xX ]\] |[-*+] |\d+\. )/)?.[0]||''
+   if(block&&/\[[xX ]\]/.test(prefix))return notify('请保留待办状态')
+   const kind=block?(/^\d/.test(block)?'1. ':block.startsWith('- [')?'- [ ] ':block):''
+   const head=kind?line.match(/^[ \t]*/)[0]+kind:prefix
+   const tail=line.match(NoteFormat.alignment)?.[0]||''
+   const stop=line.length-tail.length
+   let i=Math.max(prefix.length,left),j=Math.min(stop,right)
+   let value=line.slice(prefix.length,stop)
+   if(mark||css){
+    if(i>=j){output.push(line);continue}
+    const spans=NoteFormat.parts(line).filter(x=>x.start<j&&x.end>i)
+    const x=spans[0]
+    if(spans.length>1)return notify('请分段处理多种已有样式')
+    if(x&&i===x.start&&j===x.end){i=x.from;j=x.to}
+    const partial=x&&(i!==x.from||j!==x.to)
+    if(x&&(i<x.from||j>x.to||partial&&(x.title||/[*~\x60]/.test(x.text))))return notify('请完整选中带批注或强调的文字')
+    let part=line.slice(i,j)
+    const wrapped=mark&&line.slice(0,i).endsWith(mark)&&line.slice(j).startsWith(endMark)
+    if(mark&&!wrapped&&!(part.startsWith(mark)&&part.endsWith(endMark)&&part.length>mark.length*2))part=mark+part+endMark
+    if(css||x)part=NoteFormat.styled(part,css||x.style,x?.title||'')
+    if(partial){
+     const keep=text=>text?NoteFormat.styled(text,x.style,''):''
+     part=keep(line.slice(x.from,i))+part+keep(line.slice(j,x.to))
+    }
+    value=line.slice(prefix.length,x?.start??i)+part+line.slice(x?.end??j,stop)
+   }
+   output.push(head+value+(align||tail))
+  }
+  const result=output.join('\n')
+  if(result!==lines.join('\n'))cmd.insertRange(bounds.start,bounds.end,result,bounds.start,bounds.start+result.length)
  }else{
   const kind=/^\d/.test(block)?'1. ':block.startsWith('- [')?'- [ ] ':block
   if(lines.some(v=>/^[ \t]*[-*+] \[[xX ]\] /.test(v)))return notify('已有待办状态，请用列表菜单明确转换')

@@ -8,12 +8,16 @@ export interface EditorHooks {
  statusText(message:string):void
  inline(marker:string):void
  insertLink():void
+ tools?():{linesAction(kind:string):void;codeBlock():void;insertTable():void;insertDiagram():void;pickImage():void}|undefined
+ askSelection?(task:string,text:string):void
  polish():void
 }
 export interface EditorPort {
  readonly value:string
  readonly selectionStart:number
  readonly selectionEnd:number
+ pickImage():void
+ selectionMark():string | undefined
  scrollTop:number
  focus():void
  setSelectionRange(anchor:number,head:number):void
