@@ -167,6 +167,7 @@ with sync_playwright() as p:
    d=page.locator('.selectionDialog')
    d.locator('input').fill(value)
    d.get_by_text('保存',exact=True).click()
+   expect(d).to_have_count(0)
   tap(t,'下划线')
   tap(t,'颜色与高亮','蓝色')
   tap(t,'颜色与高亮','黄色高亮')
