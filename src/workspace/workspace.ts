@@ -32,6 +32,7 @@ interface Bindings {
 }
 interface Row {
  host:HTMLElement
+ path?:string
  preview:string
  source?:string
  body?:string
@@ -123,9 +124,12 @@ export function library(api:Bindings){
    if(mode===3&&!row.source)continue
    const active=n===current
    const pinned=pins.has(n.id)
-   if(row.pinned!==pinned||row.organized!==organized||row.title!==n.title||row.time!==n.time||row.active!==active){
+   const owner=mode===0&&n.time>0?project(n.id):null
+   const path=mode!==0||n.time<=0?'':owner?owner+' / '+(n.folderProject===owner&&n.folder||'项目根目录'):'未分类'
+   if(row.path!==path||row.pinned!==pinned||row.organized!==organized||row.title!==n.title||row.time!==n.time||row.active!==active){
     const date=n.time>0?new Date(n.time).toLocaleDateString():''
-    render(h(NoteCard,{title:n.title||'无标题笔记',preview:row.preview,
+    row.path=path
+    render(h(NoteCard,{path,title:n.title||'无标题笔记',preview:row.preview,
      details:[row.source,date,NoteMedia.summary(n.body).length+' 字'].filter(Boolean).join(' · '),
      organized,pinned,mark:active&&count?()=>document.getElementById('organize')?.click():undefined,
      pin:()=>{

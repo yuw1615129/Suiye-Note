@@ -1,10 +1,11 @@
 <script setup lang="ts">
-defineProps<{mark?:()=>void,pin:()=>void,organized:boolean,pinned:boolean,title:string,preview:string,details:string,sample:boolean,active:boolean,select:()=>void,more:(event:MouseEvent)=>void}>()
+defineProps<{mark?:()=>void,pin:()=>void,organized:boolean,pinned:boolean,title:string,path:string,preview:string,details:string,sample:boolean,active:boolean,select:()=>void,more:(event:MouseEvent)=>void}>()
 </script>
 <template>
  <button type="button" :class="{on:active}" :aria-current="active?'true':undefined" :title="title" @click="select" @contextmenu.prevent="more">
   <span :class="{sample}">{{ title }}</span>
   <small>{{ preview }}</small>
+  <small v-if="path" class="notePath" :title="path">{{ path }}</small>
   <small>{{ details }}</small>
  </button>
  <input type="button" class="noteMore" value="⋯" :aria-label="'管理笔记 '+title" title="管理笔记" @click="more">

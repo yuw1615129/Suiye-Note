@@ -120,6 +120,7 @@ const libraryUI=WorkspaceUI.library({
   const count=quotes(n.body).length
   el('markAction').hidden=!count||n.time<=0
   el('markAction').textContent=count&&n.organizedCount===count?'移回待整理':'标记已整理'
+  setupOwnership(menu,n)
   menu.returnValue=''
   menu.onclose=async()=>{
    const action=menu.returnValue
@@ -130,7 +131,6 @@ const libraryUI=WorkspaceUI.library({
     if(!notes.includes(n)||openNote(n)===false)return
    }
    if(matchMedia('(max-width:620px)').matches)showLibrary(false)
-   if(action==='project')el('assignProject').click()
    if(action==='duplicate'){
     if(busy||review||pending)return statusText('请先结束当前 AI 任务')
     if(dirty&&!await save()||current!==n)return
@@ -154,6 +154,7 @@ const libraryUI=WorkspaceUI.library({
   }
   const anchor=event.currentTarget.getBoundingClientRect()
   menu.showModal()
+  menu.scrollTop=0
   const gap=8
   const x=event.type==='contextmenu'?event.clientX:anchor.right+gap
   const y=event.type==='contextmenu'?event.clientY:anchor.top
@@ -185,6 +186,91 @@ function catalogFilter(query,project=''){
  list()
 }
 const folderKey=(g,f)=>'suiye.folder.v1.'+JSON.stringify([g,f])
+function setupOwnership(menu,n){
+ const form=el('ownership'),group=el('ownGroup'),folder=el('ownFolder'),tags=el('ownTags')
+ form.hidden=n.time<=0
+ el('ownDemo').hidden=!form.hidden
+ if(form.hidden){form.onsubmit=null;return}
+ const newGroup=el('newGroup'),newFolder=el('newFolder'),msg=el('ownMsg')
+ const key='suiye.project.v1.'+n.id,original=projectOf(n),rev=versions.get(prefix+n.id)
+ const folders=new Map()
+ function add(g,f){
+  if(!g)return
+  if(!folders.has(g))folders.set(g,new Set())
+  if(f)folders.get(g).add(f)
+ }
+ for(const item of notes){
+  const g=projectOf(item)
+  add(g,item.folderProject===g?item.folder:'')
+ }
+ for(const k of Object.keys(localStorage)){
+  if(!k.startsWith('suiye.folder.v1.'))continue
+  try{
+   const [g,f]=JSON.parse(k.slice('suiye.folder.v1.'.length))
+   if(typeof g==='string'&&typeof f==='string')add(g,f)
+  }catch{continue}
+ }
+ function populate(select,values,empty,create,value){
+  select.replaceChildren(new Option(empty,''),...Array.from(values,v=>new Option(v,v)),new Option(create,''))
+  select.value=value
+ }
+ function creating(select){return select.selectedIndex===select.length-1}
+ function updateFolder(value=''){
+  newGroup.hidden=!creating(group)
+  newFolder.hidden=true;newFolder.value=''
+  folder.disabled=!group.value&&newGroup.hidden
+  populate(folder,folders.get(group.value)||[],folder.disabled?'请先选择项目':'项目根目录','＋ 新建文件夹',value)
+ }
+ populate(group,folders.keys(),'未分类','＋ 新建项目',original)
+ newGroup.value='';updateFolder(original&&n.folderProject===original?n.folder||'':'')
+ tags.value=(n.tags||[]).join(', ');msg.textContent=''
+ group.onchange=()=>{
+  updateFolder()
+  msg.textContent='切换项目会更新可用的项目记忆，请重新选择文件夹。'
+  if(!newGroup.hidden)newGroup.focus()
+ }
+ folder.onchange=()=>{newFolder.hidden=!creating(folder);if(!newFolder.hidden)newFolder.focus()}
+ menu.oncancel=e=>{if(menu.inert)e.preventDefault()}
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  if(menu.inert||e.isComposing)return
+  const g=creating(group)?newGroup.value.trim():group.value
+  const f=creating(folder)?newFolder.value.trim():folder.value
+  const values=[...new Set(tags.value.split(/[,，]/).map(t=>t.trim().replace(/^#/,'')).filter(Boolean))]
+  if(creating(group)&&!g||creating(folder)&&!f)return msg.textContent='请填写新名称'
+  if(g.length>100||f.length>48||f&&(!g||/[\\/]/.test(f)))return msg.textContent='请检查项目和一级文件夹名称，文件夹不能含路径分隔符'
+  if(values.length>20||values.some(t=>t.length>40||t.includes('#')))return msg.textContent='最多 20 个标签，每个最多 40 字，不能含 #'
+  menu.inert=true
+  try{
+   let expected=rev
+   if(n===current&&(dirty||saving)){
+    if(versions.get(prefix+n.id)!==rev||!await save()||current!==n||dirty)throw Error()
+    expected=versions.get(prefix+n.id)
+   }
+   await navigator.locks.request('suiye:memory',()=>navigator.locks.request('suiye:note:'+n.id,async()=>{
+    if(!notes.includes(n)||projectOf(n)!==original||versions.get(prefix+n.id)!==expected||n===current&&dirty)throw Error()
+    const next={...n}
+    if(f){next.folder=f;next.folderProject=g}
+    else{delete next.folder;delete next.folderProject}
+    if(values.length)next.tags=values
+    else delete next.tags
+    function bind(name){if(name)localStorage.setItem(key,name);else localStorage.removeItem(key)}
+    if(original!==g)bind(g)
+    try{await persist(next)}
+    catch(err){if(original!==g)bind(original);throw err}
+    for(const k of ['folder','folderProject','tags','panelAppend']){
+     if(next[k]===undefined)delete n[k];else n[k]=next[k]
+    }
+   }))
+  }catch{
+   msg.textContent='未能保存归属，请检查空间或重新打开菜单核对最新笔记。'
+   return
+  }finally{menu.inert=false}
+  menu.close('cancel')
+  list();window.dispatchEvent(new Event('portable-change'))
+  statusText('已保存归属 · '+(g||'未分类')+(f?' / '+f:''))
+ }
+}
 function manageCategory(group,folder,tag,items,move){
 
  const d=document.createElement('dialog'),title=document.createElement('h3')
@@ -1253,8 +1339,7 @@ try{
 // External appends are never silently written over an open editor.
 window.addEventListener('storage',e=>{
  if(e.key?.startsWith('suiye.folder.v1.')){drawCatalog();return}
- if(e.key?.startsWith('suiye.project.v1.')&&(catalog.open||el('filter').selectedIndex===6||/^[@/]/.test(el('search').value))){list();return}
- if(e.key==='suiye.project.v1.'+current?.id){list();return}
+ if(e.key?.startsWith('suiye.project.v1.')){list();return}
  if(!e.key?.startsWith(prefix))return
  if(!e.newValue){
   if(NoteDB.getItem(e.key)===null){

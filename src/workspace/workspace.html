@@ -17,12 +17,22 @@
 <dialog id="sourceDialog" class="workspaceDialog" aria-labelledby="sourceTitle"></dialog>
 <dialog id="memoryDialog" class="workspaceDialog" aria-labelledby="memoryHeading"></dialog>
 <dialog id="backupDialog" class="workspaceDialog" aria-labelledby="backupTitle"></dialog>
-<dialog id="noteActions" aria-labelledby="actionTitle"><form method="dialog">
+<dialog id="noteActions" aria-labelledby="actionTitle">
 <strong id="actionTitle"></strong>
+<small id="ownDemo" hidden>编辑示例后，可将它归入项目和文件夹。</small>
+<form id="ownership" autocomplete="off">
+<label>所属项目<select id="ownGroup"></select></label>
+<input id="newGroup" maxlength="100" placeholder="输入新项目名称" aria-label="新项目名称" hidden>
+<label>一级文件夹<select id="ownFolder"></select></label>
+<input id="newFolder" maxlength="48" placeholder="输入新文件夹名称" aria-label="新文件夹名称" hidden>
+<label>标签<input id="ownTags" placeholder="多个标签用逗号分隔"></label>
+<small id="ownMsg" role="status"></small>
+<button type="submit">保存归属</button>
+</form>
+<form method="dialog">
 <button value="rename">重命名</button>
 <button id="markAction" value="mark">标记已整理</button>
 <button value="duplicate">复制为新笔记</button>
-<button value="project">关联项目</button>
 <button value="export">导出 Markdown</button>
 <button id="moveTrash" value="trash">移入回收站</button>
 <button value="cancel" autofocus>取消</button></form></dialog>

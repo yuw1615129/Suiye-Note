@@ -164,6 +164,17 @@ body.customTint #assistant{background:linear-gradient(rgb(233 227 255 / var(--re
 #noteActions strong{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:13px;color:var(--muted)}
 #noteActions button:hover{background:#f3f0fc}
 #noteActions form{gap:1px}
+#noteActions{width:min(296px,94vw);overflow:auto}
+#noteActions strong{display:block}
+#noteActions #ownership{padding:8px;gap:7px;border-block:1px solid var(--border);margin-bottom:4px}
+#noteActions #ownership[hidden]{display:none}
+#ownDemo{padding:8px;color:var(--muted)}
+#ownership label{display:grid;gap:4px;font-size:12px;color:var(--muted)}
+#ownership input,#ownership select{width:100%;min-width:0;box-sizing:border-box;padding:6px;border:1px solid var(--border);border-radius:7px;background:white;color:inherit}
+#noteActions #ownership button{text-align:center;background:var(--accent);color:white}
+#ownMsg:empty{display:none}
+#ownMsg{color:#904821}
+#library .noteRow .notePath{color:var(--accent);font-size:11px}
 #diskSettings label{display:block;margin-block:7px}
 #diskSettings button{color:var(--accent)}
 
