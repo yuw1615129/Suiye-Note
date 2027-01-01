@@ -70,6 +70,7 @@
   "src/highlight/recall.html",
   "src/highlight/recall.ts",
   "src/shared/DialogHeading.vue",
+  "src/shared/changelog.json",
   "src/sidepanel/Feed.vue",
   "src/sidepanel/Panel.vue",
   "src/sidepanel/controller.js",

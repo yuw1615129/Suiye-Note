@@ -10,7 +10,7 @@ function transferNote(n){
   row.tags=[...new Set(n.tags)]
  }
  if(n.folder!=null){
-  transferCheck(typeof n.folder==='string'&&n.folder.length<=48&&!/[\\/]/.test(n.folder)&&typeof n.folderProject==='string'&&n.folderProject.length<=48)
+  transferCheck(typeof n.folder==='string'&&n.folder.length<=48&&!/[\\/]/.test(n.folder)&&typeof n.folderProject==='string'&&n.folderProject.length<=100)
   row.folder=n.folder;row.folderProject=n.folderProject
  }
  if(n.sourceLinks!=null){
@@ -64,6 +64,20 @@ function backupPrompts(){
 function projectFor(id){
  return transferProject(localStorage.getItem(memoryStore.projectPrefix+id)??'')
 }
+function validFolder(row){
+ return Array.isArray(row)&&row.length===2&&row.every(x=>typeof x==='string'&&x.trim()===x&&x.length>0)&&
+  row[0].length<=100&&row[1].length<=48&&!/[\\/]/.test(row[1])
+}
+function pinnedFolders(){
+ const result=[],prefix='suiye.folder.v1.'
+ for(const key of Object.keys(localStorage)){
+  if(!key.startsWith(prefix))continue
+  const pair=JSON.parse(key.slice(prefix.length))
+  transferCheck(validFolder(pair))
+  result.push(pair)
+ }
+ return result
+}
 function makeBackup(full,stamp=Date.now(),draftId=crypto.randomUUID(),damaged=[],savedOnly=false){
  const source=snapshot(damaged).filter(n=>!savedOnly||n.time>0)
  const draft=dirty&&!savedOnly
@@ -92,9 +106,10 @@ function makeBackup(full,stamp=Date.now(),draftId=crypto.randomUUID(),damaged=[]
  if(!full)return {data:{format:'suiye-lab-1',notes},skipped:0}
  const memories=memoryStore.portable().map(transferMemory)
  const {prompts,skipped}=backupPrompts()
+ const folders=pinnedFolders()
  const summary={notes:notes.length,projectBindings:notes.filter(n=>n.project).length,memories:memories.length,prompts:prompts.length}
  const tombstones=deletionRecords()
- return {data:{...(tombstones.length?{tombstones}:{}),format:'suiye-lab-2',app:'SuiyeNote',appVersion:WorkspaceUI.version,time:stamp,notes,memories,prompts,summary},skipped}
+ return {data:{...(tombstones.length?{tombstones}:{}),...(folders.length?{folders}:{}),format:'suiye-lab-2',app:'SuiyeNote',appVersion:WorkspaceUI.version,time:stamp,notes,memories,prompts,summary},skipped}
 }
 {
  const panel=el('backupDialog'),info=el('backupSummary'),submit=el('confirmBackup')
@@ -120,7 +135,7 @@ function makeBackup(full,stamp=Date.now(),draftId=crypto.randomUUID(),damaged=[]
    if(!split.checked&&size>16*1024*1024){info.textContent='备份超过 16 MiB，无法整包恢复。请分开导出或整理后重试。';return}
    const partial=damaged.length>0
    if(partial)submit.textContent='仅导出正常数据'
-   const summary=(partial?'备份不完整 · 跳过 '+damaged.length+' 条异常笔记，原始记录仍在本机。':'')+data.notes.length+' 篇笔记'+(full?' · '+data.summary.projectBindings+' 个项目绑定 · '+data.memories.length+' 条记忆（含暂停项） · '+data.prompts.length+' 个提示词':'')+
+   const summary=(partial?'备份不完整 · 跳过 '+damaged.length+' 条异常笔记，原始记录仍在本机。':'')+data.notes.length+' 篇笔记'+(full?' · '+(data.folders?.length||0)+' 个独立文件夹 · '+data.summary.projectBindings+' 个项目绑定 · '+data.memories.length+' 条记忆（含暂停项） · '+data.prompts.length+' 个提示词':'')+
     (skipped?' · 跳过 '+skipped+' 个损坏的提示词':'')+(dirty?' · 含未保存副本':'')
    info.textContent=summary+(data.tombstones?' · '+data.tombstones.length+' 条删除保护':'')+' · '+Math.ceil(size/1024)+' KiB'
    prepared={raw,summary,full,partial,skipped}
@@ -317,6 +332,9 @@ async function importPortable(data,name,notify,ready){
  const entries=only?data.items:data.memories
  transferCheck(Array.isArray(entries)&&(!only||entries.length<=5000))
  const memories=entries.map(transferMemory)
+ const folders=only?[]:data.folders??[]
+ transferCheck(Array.isArray(folders)&&folders.every(validFolder))
+ const missing=[...new Set(folders.map(([g,f])=>folderKey(g,f)))].filter(k=>localStorage.getItem(k)===null)
  const batch=only?[]:data.notes
  transferCheck(Array.isArray(batch)&&(only||Array.isArray(data.prompts)))
  const prompts=only?[]:data.prompts.map(transferPrompt)
@@ -347,11 +365,11 @@ async function importPortable(data,name,notify,ready){
  {
   const {incoming,additions,templates}=preview
   const line=(label,all,add)=>label+'新增 '+add.length+'，跳过 '+(all.length-add.length)
-  const estimate=JSON.stringify([incoming,additions,templates]).length*2
-  const plan=['导入「'+name+'」？',...only?[]:[line('笔记',batch,incoming)],
+  const estimate=JSON.stringify([incoming,additions,templates,missing]).length*2
+  const plan=['导入「'+name+'」？',...only?[]:[line('笔记',batch,incoming),line('独立文件夹',folders,missing)],
    line('记忆',memories,additions)+'，新增项全部暂停。',...only?[]:[line('提示词',prompts,templates)],
    '预计新增约 '+Math.ceil(estimate/1024)+' KiB（不含索引开销）。同名项目共享记忆范围。保留本地内容，不覆盖已有笔记。']
-  if((extra.length||incoming.length||additions.length||templates.length)&&!confirm(plan.join('\n')))return notify('已取消导入')
+  if((missing.length||extra.length||incoming.length||additions.length||templates.length)&&!confirm(plan.join('\n')))return notify('已取消导入')
  }
  const apply=async()=>{
   if(!ready())return notify('状态已变化，请重新导入。')
@@ -360,8 +378,8 @@ async function importPortable(data,name,notify,ready){
   catch{return notify('导入范围已变化或数据异常，请重新核对后导入。')}
   const {incoming,additions,templates}=checked
   if(additions.some(m=>!previewMemory.has(m))||templates.some(p=>!previewPrompt.has(p)))return notify('状态已变化，请重新导入。')
-  let n=0,m=0,p=0
-  const totals=()=>'笔记 '+n+' · 记忆 '+m+' · 提示词 '+p
+  let n=0,m=0,p=0,f=0
+  const totals=()=>'笔记 '+n+' · 记忆 '+m+' · 提示词 '+p+(f?' · 文件夹 '+f:'')
   try{
    for(const x of extra)protectDeleted(x.id,x.time)
    for(const {note,project} of incoming){
@@ -378,6 +396,11 @@ async function importPortable(data,name,notify,ready){
    for(const entry of templates){
     localStorage.setItem(storedPrefix+crypto.randomUUID(),JSON.stringify(entry));p++
    }
+   for(const key of missing){
+    if(localStorage.getItem(key)!==null)continue
+    localStorage.setItem(key,'1');f++
+   }
+   if(f)drawCatalog()
    if(n){
     el('filter').selectedIndex=0;el('search').value=''
     notes.sort((a,b)=>b.time-a.time);openNote(incoming[0].note)

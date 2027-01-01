@@ -17,6 +17,7 @@ with sync_playwright() as p:
  token='secret-test-key';sessionStorage.setItem('draft-secret','private-draft')
  diag('save.quota')}""")
  t.evaluate("()=>{window.origDownload=download;window.downloads=0;download=()=>window.downloads++}")
+ t.evaluate("localStorage.setItem(folderKey('项目A','空目录'),'1')")
  t.click('#backup');t.click('#cancelBackup')
  assert t.evaluate('window.downloads')==0
  t.evaluate("()=>{download=window.origDownload}")
@@ -27,11 +28,13 @@ with sync_playwright() as p:
  raw=dl.value.path().read_bytes()
  data=json.loads(raw)
  assert data['format']=='suiye-lab-2' and data['summary']['projectBindings']==1
+ assert data['folders']==[['项目A','空目录']]
  assert data['prompts']==[dict(name='模板',prompt='合成指令')]
  assert data['memories']==[dict(text='合成偏好',project='项目A')]
  assert all(x not in raw.decode() for x in ('secret-test-key','private-draft','save.quota','suiye.diag','panelAppend'))
  sample=next(n for n in data['notes'] if n['title']=='迁移样本')
  assert sample['project']=='项目A'
+ assert t.evaluate("n=>transferNote({...n,folder:'文件夹',folderProject:'长'.repeat(100)}).folderProject.length",sample)==100
  c.close()
  c,t,url,errors2=start(p)
  t.set_default_timeout(8000)
@@ -43,6 +46,7 @@ with sync_playwright() as p:
  def copies():
   return t.evaluate("snapshot().filter(n=>n.title==='迁移样本').map(n=>[n.id,projectFor(n.id)])")
  load(data)
+ assert t.evaluate("localStorage.getItem(folderKey('项目A','空目录'))==='1'")
  assert len(copies())==1 and copies()[0][1]=='项目A' and copies()[0][0]!=sample['id']
  assert t.evaluate("memoryStore.all().length===1&&!memoryStore.all()[0].enabled&&savedRecipes().length===1")
  load(data,accept=False)

@@ -7,7 +7,7 @@ const diagnostics=(()=>{
   for(const [code,label] of Object.entries(entries))catalog.set(code,{label,level})
  }
  group('正常',{
-  'sw.started':'后台启动','sw.installed':'扩展安装或更新','capture.queued':'摘录已入队','capture.anchor':'已建立原文锚点',
+  'float.failed':'划词工具加载失败','sw.started':'后台启动','sw.installed':'扩展安装或更新','capture.queued':'摘录已入队','capture.anchor':'已建立原文锚点',
   'queue.saved':'摘录已保存','locate.found':'已定位原文','restore.done':'已恢复高亮','sync.absorbed':'已同步侧栏追加',
   'sync.reload':'手动重新载入','ai.send':'发起 AI 请求','ai.ok':'已收到 AI 结果','edit.accept':'已采纳并保存','edit.reject':'已拒绝建议','edit.document':'已替换整篇正文',
   'vault.ok':'快照完成','migrate.ok':'迁移演练通过','memory.import':'记忆已导入','memory.export':'已请求导出记忆'

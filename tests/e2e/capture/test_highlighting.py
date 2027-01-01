@@ -7,7 +7,7 @@ with sync_playwright() as p:
   q.goto(url.replace('index.html','panel.html'))
   wait_state(q,'!!panelService.windowId')
   page=c.new_page()
-  page.route('**/*',lambda r:r.fulfill(content_type='text/html; charset=utf-8',body='<title>回访</title><p style="margin:120px 50px;font-size:24px">阅读测试文字与更多</p>'))
+  page.route('**/*',lambda r:r.fulfill(content_type='text/html; charset=utf-8',body='<title>回访</title><p contenteditable="false" onmouseup="event.stopPropagation()" style="margin:120px 50px;font-size:24px">阅读测试文字与更多</p>'))
   page.goto('https://api.deepseek.com/article')
   def inject():
    q.evaluate("""async()=>{const [tab]=await chrome.tabs.query({active:true,currentWindow:true});await chrome.scripting.executeScript({target:{tabId:tab.id},files:['float.js']})}""")
@@ -39,5 +39,11 @@ with sync_playwright() as p:
   inject()
   page.wait_for_timeout(300)
   assert not page.evaluate("CSS.highlights.has('suiye-page')")
+  page.evaluate('document.body.insertAdjacentHTML("beforeend", "<div contenteditable=true>editable</div>")')
+  page.dblclick('div[contenteditable]',position={'x':12,'y':9})
+  assert page.evaluate("document.documentElement.lastElementChild.style.display==='none'")
+  page.evaluate("document.body.insertAdjacentHTML('beforeend','<input type=password>')")
+  page.dblclick('p',position={'x':12,'y':9})
+  assert page.evaluate("document.documentElement.lastElementChild.style.display==='none'")
   assert not errors,errors
  finally:c.close()

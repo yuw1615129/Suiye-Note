@@ -1,10 +1,16 @@
 <script setup lang="ts">
 import {ref} from 'vue'
+declare const __PILOT_VERSION__:string
 function template(){
  const field=document.querySelector<HTMLTextAreaElement>('#diagNote')!
  if(field.value.trim()){tip.value='已保留你的描述，清空后可使用模板';field.focus();return}
- const version=document.querySelector('#library header small')?.textContent||''
- field.value=['随页摘录 '+version,'位置（网页 / 侧栏 / 工作台）','操作步骤','预期结果','实际结果','复现频率'].join('\n')
+ const version=__PILOT_VERSION__
+ const agent=navigator.userAgent
+ const browser=agent.match(/(Edg|OPR|Chrome|Firefox)\/(\d+)/)
+ const os=/Windows/.test(agent)?'Windows':/Android/.test(agent)?'Android':/CrOS/.test(agent)?'ChromeOS':/Macintosh/.test(agent)?'macOS':/Linux/.test(agent)?'Linux':'请填写'
+ field.value=['产品名称：随页摘录','插件版本：'+version,
+  '浏览器：'+(browser?browser[1].replace(/^Edg$/,'Edge').replace(/^OPR$/,'Opera')+' '+browser[2]:'请填写'),
+  '操作系统：'+os,'使用位置：工作台 / 原生侧栏 / 网页摘录（请选填）','','问题描述：','操作步骤：','预期结果：','实际结果：','复现频率：'].join('\n')
  field.dispatchEvent(new Event('input',{bubbles:true}))
  tip.value='请补充复现步骤，分享前检查隐私。不会自动提交。'
  field.focus()

@@ -45,6 +45,7 @@ function showCard(open,save=true){
  if(open&&document.body.classList.contains('zen'))setZen(false)
  card.hidden=!open
  document.body.classList.toggle('focus',!open)
+ if(open&&document.getElementById('docIndex')?.hidden===false&&getComputedStyle(el('docIndex')).position==='absolute')treeMode(false,false)
  el('assist').hidden=open
  el('assist').setAttribute('aria-expanded',String(open))
  if(save)layoutPreference(narrow.matches?'overlay':'open',Number(open))

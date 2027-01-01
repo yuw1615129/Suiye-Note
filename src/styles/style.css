@@ -170,7 +170,7 @@ body.zen main{max-width:920px;margin:auto}
 .clipControls button{border:1px solid #d8d3ef;padding:4px 10px;min-height:30px}
 .clipControls button:hover{border-color:#9986d6;background:#e3def9}
 body.zen #toggleLibrary{display:none}
-body:not(.zen) main>section,main>.top,main>#inbox,main>#rescue{width:100%;max-width:800px;margin-inline:auto}
+body:not(.zen) #desk>section,main>.top,main>#inbox,main>#rescue{width:100%;max-width:800px;margin-inline:auto}
 @media(min-width:1001px){
  body.libraryClosed:not(.zen){grid-template-columns:minmax(0,1fr) var(--ai,340px)}
  body.libraryClosed.focus:not(.zen){grid-template-columns:minmax(0,1fr)}

@@ -43,8 +43,8 @@
   if(busy)return
   hide()
   const sel=getSelection()
-  if(!sel?.rangeCount||sel.isCollapsed||document.activeElement?.matches('input,textarea,[contenteditable]')||
-   [sel.anchorNode,sel.focusNode].some(n=>n?.parentElement?.closest('input,textarea,[contenteditable]'))||sensitive())return
+  if(!sel?.rangeCount||sel.isCollapsed||document.activeElement?.matches('input,textarea')||document.activeElement?.isContentEditable||
+   [sel.anchorNode,sel.focusNode].some(n=>(n?.nodeType===1?n:n?.parentElement)?.isContentEditable)||sensitive())return
   text=sel.toString().trim()
   if(!text)return
   rect=sel.getRangeAt(0).getBoundingClientRect()
@@ -58,7 +58,7 @@
  document.addEventListener('mousedown',e=>{press=e.isTrusted?[e.clientX,e.clientY]:null},{signal})
  document.addEventListener('click',e=>{
   if(!e.isTrusted||e.button!==0||busy||sensitive()||!press||Math.hypot(e.clientX-press[0],e.clientY-press[1])>4||
-     e.target===host||e.target.closest('a,button,input,textarea,select,[contenteditable]'))return
+     e.target===host||e.target.closest('a,button,input,textarea,select,[contenteditable]:not([contenteditable="false" i])'))return
   const p=document.caretPositionFromPoint?.(e.clientX,e.clientY)
   if(!p)return
   for(const name of ['suiye-live','suiye-page']){
@@ -74,7 +74,10 @@
    }
   }
  },{signal})
- document.addEventListener('mouseup',e=>{if(e.isTrusted&&e.button===0&&e.target!==host)selection()},{signal})
+ document.addEventListener('mouseup',e=>{if(e.isTrusted&&e.button===0&&e.target!==host)selection()},{signal,capture:true})
+ document.addEventListener('pointerup',e=>{
+  if(e.isTrusted&&e.pointerType==='touch'&&e.target!==host)selection()
+ },{signal,capture:true})
  document.addEventListener('keyup',e=>{if(e.key==='Escape')hide();else if(e.isTrusted&&e.shiftKey&&e.key.startsWith('Arrow'))selection()},{signal})
  window.addEventListener('scroll',hide,{signal,capture:true})
  window.addEventListener('resize',hide,{signal})

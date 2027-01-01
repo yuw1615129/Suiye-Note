@@ -8,7 +8,7 @@ function pageAnchor(mode,expected,needle,context,explain=false){
  }
  const selection=getSelection()
  const range=selection?.rangeCount?selection.getRangeAt(0):null
- const excluded='input,textarea,select,script,style,noscript,[contenteditable],[hidden],[aria-hidden="true"]'
+ const excluded='input,textarea,select,script,style,noscript,[contenteditable]:not([contenteditable="false" i]),[hidden],[aria-hidden="true"]'
  if(mode==='capture'&&(!range||range.startContainer.parentElement?.closest(excluded)||range.endContainer.parentElement?.closest(excluded)))return skip('selection')
  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT)
  const nodes=[],chunks=[]

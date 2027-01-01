@@ -816,6 +816,7 @@ const live=ViewPlugin.fromClass(class {
   },
   get selectionStart(){return selection().from},
   get selectionEnd(){return selection().to},
+  get firstVisible(){return v.lineBlockAtHeight(v.scrollDOM.scrollTop+12).from},
   get scrollTop(){return v.scrollDOM.scrollTop},
   set scrollTop(y){v.scrollDOM.scrollTop=y},
   reveal(pos){v.dispatch({effects:EditorView.scrollIntoView(pos,{y:'start',yMargin:10})})},

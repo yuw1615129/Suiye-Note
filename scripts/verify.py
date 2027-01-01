@@ -4,7 +4,7 @@ import json, shutil, subprocess, sys, tempfile, os, zipfile
 here=Path(__file__).resolve().parent
 root=here.parent
 os.chdir(root)
-from release_inputs import version,fingerprint,assets,check_assets
+from release_inputs import version,fingerprint,assets,check_assets,check_notes
 from hashlib import sha256
 if not __debug__:raise RuntimeError('Tests require assertions')
 import argparse
@@ -21,6 +21,7 @@ vue=json.loads((root/'node_modules/vue/package.json').read_text('utf8'))['versio
 if vue!=lock['packages']['node_modules/vue']['version']:raise RuntimeError('Installed Vue version mismatch')
 
 subprocess.run(['npm.cmd' if os.name=='nt' else 'npm','run','compile'],check=True)
+(root/'build/RELEASE.md').write_bytes(check_notes().encode())
 def write(file,text):
  file.write_text(text,encoding='utf8')
 def load(file):

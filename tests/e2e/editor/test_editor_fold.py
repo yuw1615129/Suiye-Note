@@ -56,7 +56,7 @@ with sync_playwright() as p:
  t.locator('.slashBar').get_by_text('待办',exact=True).click()
  assert value()=='- [ ] '
  t.evaluate(r"change('## 第一章\n一段文字\n### 子标题\n子内容\n## 第二章\n结尾')")
- t.get_by_text('大纲',exact=True).click()
+ t.get_by_role('button',name='文档目录',exact=True).click()
  t.locator('[title="折叠章节"]').first.click()
  assert '子内容' not in e.inner_text() and '结尾' in e.inner_text()
  t.locator('[title="展开章节"]').first.click()

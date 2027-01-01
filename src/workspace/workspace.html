@@ -4,12 +4,14 @@
 <main><header class="top"></header>
 <div id="rescue" hidden><strong>更改尚未保存</strong> <button id="retrySave">重试保存</button><button id="saveCopy">另存副本</button></div>
 <div id="inbox" hidden><span id="notice"></span><button id="retryClip">处理摘录</button></div>
-<section><input id="title" aria-keyshortcuts="F2" title="重命名笔记 (F2)" placeholder="无标题笔记" aria-label="笔记标题">
+<div id="desk">
+<div id="docIndex" hidden><div class="indexHead">文档目录<button id="closeIndex" aria-label="收起文档目录">×</button></div><div id="outlineTree" hidden></div></div>
+<section><input id="title"  aria-keyshortcuts="F2" title="重命名笔记 (F2)" placeholder="无标题笔记" aria-label="笔记标题">
 <div id="sources"></div><div id="progress" hidden></div>
 
 <header class="tools"><div id="format"></div><div class="extras"><button id="more" aria-expanded="false">＋ 插入</button><div id="insertMenu" hidden></div></div></header>
 <div id="workspace"><div id="body"></div><div id="read"></div></div>
-<header class="noteBar"><div><button id="sourceMode" title="编辑 Markdown 原始文本">&lt;/&gt; Markdown</button><small id="words"></small><button id="locate" title="依次定位摘录"></button><button id="addSource">＋ 添加来源</button></div><div><select id="export" aria-label="导出与复制"><option value="">导出与复制</option><optgroup label="下载文件"><option>Markdown</option><option>TXT</option><option>HTML</option></optgroup><optgroup label="复制到剪贴板"><option>复制全文</option><option data-quotes>复制引用流</option></optgroup><optgroup label="AI 材料"><option value="reuse-full">准备全文材料…</option><option data-quotes value="reuse-quotes">准备引用流材料…</option></optgroup><option>纯 Markdown（去样式与批注）</option><option>Markdown 与本地图片文件夹</option></select></div></header></section></main>
+<header class="noteBar"><div><button id="sourceMode" title="编辑 Markdown 原始文本">&lt;/&gt; Markdown</button><small id="words"></small><button id="locate" title="依次定位摘录"></button><button id="addSource">＋ 添加来源</button></div><div><select id="export" aria-label="导出与复制"><option value="">导出与复制</option><optgroup label="下载文件"><option>Markdown</option><option>TXT</option><option>HTML</option></optgroup><optgroup label="复制到剪贴板"><option>复制全文</option><option data-quotes>复制引用流</option></optgroup><optgroup label="AI 材料"><option value="reuse-full">准备全文材料…</option><option data-quotes value="reuse-quotes">准备引用流材料…</option></optgroup><option>纯 Markdown（去样式与批注）</option><option>Markdown 与本地图片文件夹</option></select></div></header></section></div></main>
 <div id="aiBackdrop" hidden aria-hidden="true"></div><article id="assistant" aria-label="AI 助手"></article>
 <dialog id="aiDialog" class="workspaceDialog" aria-labelledby="aiHeading"></dialog>
 <dialog id="sourceDialog" class="workspaceDialog" aria-labelledby="sourceTitle"></dialog>
@@ -25,4 +27,16 @@
 <button id="moveTrash" value="trash">移入回收站</button>
 <button value="cancel" autofocus>取消</button></form></dialog>
 <dialog id="vault" class="workspaceDialog" aria-labelledby="vaultTitle"></dialog>
+<dialog id="newDocument" aria-labelledby="createHeading">
+<form id="createForm">
+<strong id="createHeading">新建笔记</strong>
+<label>标题<input name="noteTitle" placeholder="无标题笔记" autofocus></label>
+<label>项目<input name="group" list="knownGroups" maxlength="48" placeholder="选择或输入项目"></label>
+<datalist id="knownGroups"></datalist>
+<label>文件夹<input name="folder" list="knownFolders" maxlength="48" placeholder="先选择项目"></label>
+<datalist id="knownFolders"></datalist>
+<label>标签<input name="tags" placeholder="多个标签用逗号分隔"></label>
+<div id="knownTags"></div><small role="alert" id="createError"></small>
+<div class="newActions"><button type="button" id="cancelCreate">取消</button><button type="submit" class="primary">创建并编辑</button></div>
+</form></dialog>
 <script src="notedb.js"></script><script type="application/x-suiye" src="diag.js"></script><script type="application/x-suiye" src="source-url.js"></script><script type="application/x-suiye" src="capture.js"></script><script type="application/x-suiye" src="media.js"></script><script type="application/x-suiye" src="commands.js"></script><script type="application/x-suiye" src="prompts.js"></script><script type="application/x-suiye" src="prompt-center.js"></script><script type="application/x-suiye" src="markdown.js"></script><script type="application/x-suiye" src="workspace-vue.js"></script><script type="application/x-suiye" src="app.js"></script><script type="application/x-suiye" src="snapshot.js"></script><script type="application/x-suiye" src="vault.js"></script><script type="application/x-suiye" src="source.js"></script><script type="application/x-suiye" src="skills.js"></script><script type="application/x-suiye" src="memory.js"></script><script type="application/x-suiye" src="edit.js"></script><script type="application/x-suiye" src="ai.js"></script><script type="application/x-suiye" src="editor.js"></script><script type="application/x-suiye" src="diag-ui.js"></script><script type="application/x-suiye" src="backup.js"></script></body></html>

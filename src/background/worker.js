@@ -5,7 +5,7 @@ const url=chrome.runtime.getURL("index.html")
 chrome.sidePanel.setPanelBehavior({openPanelOnActionClick:false})
 chrome.action.onClicked.addListener(tab=>{
  const panel=chrome.sidePanel.open({windowId:tab.windowId})
- const enable=chrome.scripting.executeScript({target:{tabId:tab.id},files:['float.js']}).catch(()=>{})
+ const enable=chrome.scripting.executeScript({target:{tabId:tab.id},files:['float.js']}).catch(()=>diag('float.failed'))
  Promise.all([panel,enable]).then(()=>{
   chrome.runtime.sendMessage({type:'refreshAccess',windowId:tab.windowId}).catch(()=>{})
  },failure)
@@ -33,7 +33,7 @@ function liveSelection(page,id,text){
   const s=getSelection()
   if(!s?.rangeCount||!text.trim()||s.toString().trim()!==text.trim())return
   const r=s.getRangeAt(0)
-  if(r.commonAncestorContainer.parentElement?.closest('textarea,input,[contenteditable]'))return
+  if(r.commonAncestorContainer.parentElement?.closest('textarea,input,[contenteditable]:not([contenteditable="false" i])'))return
   live.set(id,r.cloneRange())
   if(live.size>200)live.delete(live.keys().next().value)
  }

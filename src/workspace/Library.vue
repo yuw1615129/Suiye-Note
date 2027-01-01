@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {ref,onMounted,onUnmounted} from 'vue'
+import releases from '../shared/changelog.json'
 defineProps<{version:string}>()
 const backup=ref<HTMLButtonElement>()
 // Shared vault.js replaces the entire label on save. The pilot supplies its own icon.
@@ -24,17 +25,17 @@ function feedback(){
  help.value?.close()
  document.getElementById('safety')?.click()
  document.getElementById('diagTab')?.click()
- document.getElementById('diagNote')?.focus()
+ document.getElementById('feedbackTemplate')?.click()
 }
 </script>
 <template>
 <header><b class="logo">随页摘录</b><small>{{ version }}</small><button id="closeLibrary" aria-label="收起笔记栏" aria-keyshortcuts="Alt+B" title="收起笔记栏 (Alt+B)"></button></header>
 <div id="libGrip" role="separator" tabindex="0" aria-label="调整笔记栏宽度" aria-orientation="vertical" title="拖动调整笔记栏，双击复位"></div>
-<div id="libraryTabs"><button id="notesTab">笔记库</button><button id="outlineTab">大纲</button><button id="classifyNote" title="项目、一级文件夹和标签">分类</button></div>
-<div id="outlineTree" hidden></div>
-<button class="primary" id="add">＋　新建笔记</button>
+<div id="libraryTabs"><button id="filesTab">文件目录</button><button id="notesTab">最近编辑</button><button id="classifyNote" title="项目、一级文件夹和标签">分类</button></div>
+
+<div class="newActions"><button class="primary" id="createNote">＋ 新建笔记</button><button id="add" title="不设置分类，直接开始编辑">快速新建</button></div>
 <input id="search" placeholder="搜索 · @项目 /文件夹 #标签" aria-label="搜索笔记" />
-<details id="catalog"><summary>项目与标签</summary><div id="categoryTree"></div></details>
+<details id="catalog"><summary>文件目录 · 项目与标签</summary><div id="categoryTree"></div></details>
 <div class="quickFilters" role="group" aria-label="快速筛选">
 <button type="button" data-mode="0" title="清空搜索与筛选">全部</button>
 <button type="button" data-mode="4" title="含未整理摘录的笔记篇数">待整理 <span id="pendingNotes"></span></button>
@@ -74,7 +75,16 @@ function feedback(){
  <p>Ctrl+Enter 在待办行切换完成，在想法框提交。AI 对话 Shift+Enter 换行。</p>
  <label><input type="checkbox" id="ctrlSend" v-model="ctrlSend" @change="saveShortcut"> AI 对话改为 Ctrl+Enter 发送，Enter 换行</label><small>{{shortcutError}}</small>
  <small>macOS 使用 ⌘ 替代 Ctrl。浏览器占用快捷键时可用工具栏。</small></section>
- <section v-else-if="section==='版本记录'"><p>1.1.0　公开源码、构建验证与反馈入口</p><p>1.0.6　网页选区联动与引用卡片</p><p>1.0.1　首次摘录指引、权限提示与反馈模板</p><p>0.9.22　网页收藏与调用提示词</p><p>0.9.21　点击高亮查看批注</p><p>0.9.8　帮助与反馈</p><p>0.9.7　固定导航、时间与多格式导出</p><p>0.9.6　侧栏即时编辑和共享快捷键</p><p>0.9.5　恢复窄屏点击，侧栏单向选择笔记</p></section>
+ <section v-else-if="section==='版本记录'" id="releaseHistory">
+  <div class="releaseIntro">本机版本 {{version}} <a href="https://github.com/yuw1615129/Suiye-Note/releases" target="_blank" rel="noopener noreferrer">GitHub 发布记录 ↗</a></div>
+  <details v-for="item in releases" :key="item.version" :open="item.version===version" :data-version="item.version">
+   <summary><strong>{{item.version}}</strong> {{item.title}}
+    <small v-if="item.internal" class="internal">内部候选版</small>
+    <small v-if="item.version===version">当前版本</small>
+   </summary>
+   <ul><li v-for="change in item.changes" :key="change.text"><span :data-kind="change.kind">{{change.kind}}</span>{{change.text}}</li></ul>
+  </details>
+ </section>
  <section v-else><h3>告诉我们遇到了什么</h3><p>请说明出现位置、操作步骤、预期和实际结果。请先检查隐私，再选择反馈渠道。</p><p><a href="https://github.com/yuw1615129/Suiye-Note/issues/new" target="_blank" rel="noopener noreferrer">GitHub · yuw1615129/Suiye-Note · 提交问题 ↗</a>（公开可见，请先脱敏）</p><p>诊断报告可选，请先预览，勿填写密钥或私人笔记。此处不会自动上传。</p>
  <button class="primary" id="helpFeedback" @click="feedback">填写反馈与查看诊断</button></section>
 </dialog></Teleport>

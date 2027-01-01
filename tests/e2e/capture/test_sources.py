@@ -1,4 +1,4 @@
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 from pathlib import Path
 import json
 with sync_playwright() as p:
@@ -18,6 +18,15 @@ with sync_playwright() as p:
   assert not t.is_visible('#assistant')
   assert t.evaluate("""()=>[...document.querySelectorAll('#library header:first-child > *')].every(el=>{let r=document.createRange();r.selectNodeContents(el);return r.getClientRects().length<=1})""")
  t.locator('nav button').filter(has_text='本周阅读清单').click()
+ expect(t.locator('.taskBox')).to_have_count(6)
+ expect(t.locator('#progress')).to_contain_text('1 / 6')
+ t.locator('.taskBox').nth(1).click()
+ expect(t.locator('#progress')).to_contain_text('2 / 6')
+ assert t.evaluate('save()')
+ t.reload()
+ expect(t.locator('#progress')).to_contain_text('2 / 6')
+ t.click('#add')
+ t.evaluate(r"change('- [ ] A\n- [ ] B')")
  assert '0 / 2' in t.inner_text('#progress')
  t.locator('.taskBox').first.click()
  assert '1 / 2' in t.inner_text('#progress')
