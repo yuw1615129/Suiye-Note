@@ -8,7 +8,7 @@ type Config={key:string,url:string,model:string}
 type Reader={stop():void,check(text:string):Promise<boolean>}
 declare const panelService:{watchPage(update:(text:string,url:string,long:boolean)=>void,end:(reason:string)=>void):Reader,jump(s:Ref):Promise<boolean>,notes():Pick[],config():Promise<Config|null>,material(kind:string):string}
 type Host={
- context():{id:string,title:string,length:number}
+ context():{id:string,title:string,length:number,unsaved:boolean}
  local(kind:string,label:string):Material|undefined
  notes():Pick[]
  link(ref:Ref):string
@@ -67,8 +67,22 @@ function applyGroups(){
 }
 function addBatch(){
  if(batch.value.length+materials.value.length>30){message.value="最多添加 30 项";return}
- const selected=batch.value.map(k=>{inspect(k);return items.value[0]})
- if(selected.some(m=>!m?.text.trim()||materials.value.some(x=>x.ref?.id===m.ref?.id))||materials.value.length+selected.length>30||units.value+selected.reduce((n,m)=>n+m.text.length+m.label.length+24,0)>24000){
+ const selected:Material[]=[]
+ let remaining=24000-units.value
+ for(const k of new Set(batch.value)){
+  const group=groupById.get(k)
+  if(group===undefined||project(k)!==group||same.value&&(!activeGroup.value||group!==activeGroup.value||project(id.value)!==group)){
+   message.value='项目已变化，请刷新材料列表';return
+  }
+  const m=choices(k,true)[0]
+  if(!m?.ref){message.value='笔记已失效，请重新选择';return}
+  remaining-=m.text.length+m.label.length+24
+  if(remaining<0){message.value='超出预算，请调整选择';return}
+  m.ref.sourceGroup=group
+  if(same.value)m.ref.group=group
+  selected.push(m)
+ }
+ if(selected.some(m=>!m?.text.trim()||materials.value.some(x=>x.ref?.id===m.ref?.id))){
   message.value='含重复、空或失效文档，或超出预算，请调整选择';return
  }
  for(const m of selected)include(m)
@@ -120,6 +134,12 @@ function downloadReport(turn:Turn){
  const a=document.createElement('a')
  a.download='随页研究报告.md';a.href=URL.createObjectURL(new Blob([report(turn)],{type:'text/markdown'}))
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+}
+function analyzeReading(){
+ const t=thread.value
+ const instruction='综合已选材料，分别列出原文观点、个人批注与推断，指出分歧和待核实问题，按材料编号标注出处。'
+ if(!t.draft.includes(instruction))t.draft=instruction+'\n'+t.draft
+ message.value='已填入分析要求，核对材料后再发送'
 }
 function chooseTask(task:string){
  const t=thread.value
@@ -565,6 +585,12 @@ async function send(){
   message.value=props.panel?'请填写侧栏本次使用的密钥和模型':'请先点击上方服务商设置本页密钥';return}
  if(props.unsaved&&materials.value.some(x=>x.ref?.id===id.value||['body','quotes'].includes(x.kind))){message.value='侧栏正文尚未保存，请先核对';return}
  const attached=materials.value
+ if(!props.panel){
+  const ctx=host().context()
+  if(ctx.unsaved&&attached.some(x=>x.ref?.id===ctx.id||['body','quotes'].includes(x.kind))){
+   message.value='当前笔记尚未保存，请保存后核对材料';return
+  }
+ }
  const memories=attached.some(x=>x.kind.startsWith('suiye.memory.'))?memoryOptions():[]
  const live=attached.find(x=>x.uid==='live-selection')
  if(live&&!props.panel&&(!autoSelection.value||host().local('selection','选区')?.kind!==live.kind)){clearAuto();message.value='选区已变化，请重新核对材料';return}
@@ -669,7 +695,8 @@ function append(answer:string){
  <input v-model="filter" @input="batch=[];resetHits()"  placeholder="按标题筛选笔记">
  <select aria-label="研究笔记" :value="evidenceId" @change="inspect(($event.target as HTMLSelectElement).value)">
  <option value="">选择笔记</option><option v-for="n in filtered" :key="n.id" :value="n.id">{{n.title||'无标题笔记'}}</option></select>
- <button :class="{sectionHit:m.kind.startsWith('section:')}" v-for="m in items.slice(0,materialLimit)" :key="m.kind" :disabled="busyChat" @click="include(m)">＋ {{m.label}} · {{m.text.slice(0,28)}}</button><button v-if="items.length>materialLimit" @click="materialLimit+=40">再显示 40 条</button>
+ <button id="analyzeReading" v-if="materials.some(m=>m.kind.startsWith('reading:'))" :disabled="busyChat" @click="analyzeReading">分析已选阅读材料 · 填入要求</button>
+ <button :class="{readingHit:m.kind.startsWith('reading:'),sectionHit:m.kind.startsWith('section:')}" v-for="m in items.slice(0,materialLimit)" :key="m.kind" :disabled="busyChat" @click="include(m)">＋ {{m.label}} · {{m.text.slice(0,28)}}</button><button v-if="items.length>materialLimit" @click="materialLimit+=40">再显示 40 条</button>
  <details><summary>批量添加全文 · {{batch.length}} 项</summary>
  <label style="display:block" v-for="n in filtered.slice(0,100)" :key="n.id"><input type="checkbox" v-model="batch" :value="n.id">{{n.title}}</label>
  <small v-if="filtered.length>100">显示前 100 篇，请按标题缩小范围</small>

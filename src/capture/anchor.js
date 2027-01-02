@@ -2,7 +2,14 @@
 function pageAnchor(mode,expected,needle,context,explain=false){
  const skip=reason=>explain?{skip:reason}:null
  if(location.href!==expected)return '页面已变化，请重试'
+ if(mode==='hide'){
+  for(const name of ['suiye-page','suiye-live','suiye-found'])CSS.highlights?.delete(name)
+  globalThis.suiyeLive?.clear()
+  globalThis.suiyeHidden=expected
+  return '本页高亮已隐藏，刷新后按原设置显示'
+ }
  if(mode==='auto'){
+  if(globalThis.suiyeHidden===expected)return
   if(!globalThis.stopSuiye||globalThis.suiyeSensitive?.()||!document.body)return
   mode='restore'
  }
@@ -64,6 +71,7 @@ function pageAnchor(mode,expected,needle,context,explain=false){
  }
  if(!needle||!globalThis.Highlight||!CSS.highlights)return '当前页面不支持高亮'
  if(mode==='restore'){
+  delete globalThis.suiyeHidden
   const spans=[]
   for(const value of needle){
    const text=normalize(value).trim()

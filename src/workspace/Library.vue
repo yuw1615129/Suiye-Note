@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {ref,onMounted,onUnmounted} from 'vue'
+import Reader from './Reader.vue'
 import releases from '../shared/changelog.json'
 defineProps<{version:string}>()
 const backup=ref<HTMLButtonElement>()
@@ -34,6 +35,7 @@ function feedback(){
 <div id="libraryTabs"><button id="filesTab">文件目录</button><button id="notesTab">最近编辑</button><button id="classifyNote" title="项目、一级文件夹和标签">分类</button></div>
 
 <div class="newActions"><button class="primary" id="createNote">＋ 新建笔记</button><button id="add" title="不设置分类，直接开始编辑">快速新建</button></div>
+<Reader />
 <input id="search" placeholder="搜索 · @项目 /文件夹 #标签" aria-label="搜索笔记" />
 <details id="catalog"><summary>文件目录 · 项目与标签</summary><div id="categoryTree"></div></details>
 <div class="quickFilters" role="group" aria-label="快速筛选">

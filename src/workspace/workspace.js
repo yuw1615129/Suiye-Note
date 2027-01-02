@@ -1306,7 +1306,9 @@ try{
  if(location.hash.startsWith('#ref='))setTimeout(followHash,0)
  if([...versions].some(([k,v])=>!parseStoredNote(v,k.slice(prefix.length))))statusText('有损坏记录已跳过，原始数据已保留')
  if(store){
-  const load=(manual=false)=>navigator.locks.request('suiye-capture',()=>receive(manual)).catch(()=>waiting('摘录未完成，请检查存储空间'))
+  const automatic=captureScanner(()=>receive(false))
+  const load=(manual=false)=>(manual?navigator.locks.request('suiye-capture',()=>receive(true)):automatic())
+   .catch(()=>waiting('摘录未完成，请检查存储空间'))
   watchCaptures(()=>load(),450)
   let workspaceWindow
   let workspaceId
@@ -1527,9 +1529,35 @@ function followHash(){
  statusText('本地引用已变化、不可用或存在未保存修改，请核对原笔记')
 }
 window.addEventListener('hashchange',followHash)
+window.addEventListener('reader-target',e=>{e.detail.id=current?.id})
+window.addEventListener('reader-clip',e=>{
+ const d=e.detail
+ d.result=(async()=>{
+  const note=current
+  if(!note||busy||pending||review||composing)return '请先结束编辑或 AI 任务'
+  if(note.id!==d.noteId)return '目标笔记已切换，请重新打开阅读器'
+  if(!d.text.trim()||d.text.length>128000)return '请选取 1 到 128000 字符'
+  if((dirty||saving)&&!await save()||current!==note||dirty||!currentVersion()||note.body!==body.value)return '笔记已变化，请先核对正文'
+  const safe=s=>s.replace(/[\\[\]<>!*_~#|&\x60]/g,'\\$&')
+  const block='> 本地摘录 · '+safe(d.name)+'\n> '+safe(d.text).replace(/\n/g,'\n> ')
+  const next=body.value+(body.value?'\n\n':'')+block
+  if(!proseOnly(next).endsWith(block))return '请先闭合笔记中的代码围栏'
+  const addition=block+(d.thought.trim()?'\n\n我的想法：'+safe(d.thought.trim().replace(/[\r\n]+/g,' ')):'')
+  const offset=next.length-block.length
+  const matches=()=>current===note&&body.value.startsWith(addition,offset)
+  d.retry=async()=>{
+   if(!matches())return '正文或笔记已变化，请关闭阅读器核对，未重复追加'
+   if(!await save()||dirty||!matches()||!currentVersion()||!note.body.startsWith(addition,offset))
+    return '摘录已写入编辑区，保存未确认。请检查可用空间后重试保存，或关闭后导出正文。'
+   return ''
+  }
+  change(next.slice(0,offset)+addition)
+  return d.retry()
+ })()
+})
 window.quickChat={
  link(ref){return location.href.split('#')[0]+localHash(ref)},
- context(){return {id:current?.id||'',title:title.value||'无标题笔记',length:body.selectionEnd-body.selectionStart}},
+ context(){return {unsaved:dirty||composing||!!saving,id:current?.id||'',title:title.value||'无标题笔记',length:body.selectionEnd-body.selectionStart}},
  local(kind,label){
   if(!current||!currentVersion()||composing||current.body!==body.value)return
   const s=body.value

@@ -186,8 +186,7 @@ let selected=''
 function append(id,item){
  return writeCapture(id,item,rows,()=>{invalidateSource(id);scheduleSnapshot()})
 }
-async function drain(){
- return navigator.locks.request('suiye-capture',async()=>{
+const drain=captureScanner(async()=>{
   const data=local.getKeys?await local.get((await local.getKeys()).filter(k=>k!=='suiyeDaily'&&k!==diagnostics.key)):await local.get(null)
   const pending=[]
   let saved='',problem='',invalid=0,deferred=false
@@ -240,8 +239,7 @@ async function drain(){
   else if(problem)say(problem)
   else if(saved)say('已保存至《'+saved+'》')
   if(!problem&&!invalid&&!deferred&&queued.length)await chrome.action.setBadgeText({text:''})
- })
-}
+})
 async function createNote(){
  const name=await panelDialog('笔记标题',true)
  if(!name||pin)return
@@ -464,6 +462,21 @@ async function markThought(item){
   return true
  })
 }
+function markContext(item){
+ const n=read(item.id)
+ if(!n||n.deletedAt||n.time!==item.revision||!n.body.startsWith(item.block,item.pos))return null
+ const source=rows(item.block)[0]?.[2]
+ if(!source)return null
+ const hint=anchorHint(captureUrl(source).url,item.text)
+ let context=null
+ for(const clip of n.clips||[]){
+  const a=clip.anchor
+  if(a?.hint!==hint)continue
+  if(context||![a.before,a.after].every(v=>typeof v==='string'&&v.length<=32))return null
+  context={before:a.before,after:a.after}
+ }
+ return context
+}
 function pageMatches(url,countOnly=false,limit=Infinity){
  const src=captureUrl(url)
  if(src.limited)return null
@@ -532,31 +545,43 @@ async function pageAction(action){
  if(windowId==null)return say('侧栏正在启动，请稍后再试')
  const seq=++probeId
  let reason='missing',hint='请在网页点击扩展图标授权，或选中文字后右键摘录'
- const access=(access,floating=false)=>{if(seq===probeId)emit({access,floating})}
+ const access=(access,floating=false,docMode=false)=>{if(seq===probeId)emit({access,floating,docMode})}
  try{
   const [t]=await chrome.tabs.query({windowId,active:true})
   if(t?.url&&!/^https?:/.test(t.url)){reason='unsupported';hint='请切换到普通网页，浏览器内部页面无法摘录'}
   if(!/^https?:/.test(t?.url||''))throw Error()
   reason='script';hint='本页可能受限或已跳转，请在目标网页点击扩展图标重新授权，再重新选中文字。也可尝试右键摘录'
-  const [{result:r}]=await chrome.scripting.executeScript({target:{tabId:t.id},func:(action)=>{
-   const sensitive=!!document.querySelector('input[type=password],[autocomplete*="cc-" i],[autocomplete~="one-time-code" i],[autocomplete~="current-password" i],[autocomplete~="new-password" i]')||/\/(login|signin|sign-in|checkout|payment|banking|password|reset-password|oauth|mfa)(\/|$)/i.test(location.pathname)
+  const [{result:r,documentId}]=await chrome.scripting.executeScript({target:{tabId:t.id},func:(action,url)=>{
+   if(location.href!==url)throw Error('page changed')
+   const sensitive=!!Array.from(document.querySelectorAll('input[type=password],[autocomplete*="cc-" i],[autocomplete~="one-time-code" i],[autocomplete~="current-password" i],[autocomplete~="new-password" i]')).some(field=>field.getClientRects().length>0)||/\/(login|signin|sign-in|checkout|payment|banking|password|reset-password|oauth|mfa)(\/|$)/i.test(location.pathname)
    const sel=getSelection()
-   const editable=document.activeElement?.matches('input,textarea,[contenteditable]')||sel?.anchorNode?.parentElement?.closest('[contenteditable]')
-   if(sensitive)globalThis.stopSuiye?.()
-   return {sensitive,on:!!globalThis.stopSuiye,text:action==='clip'&&!editable&&!sensitive?sel?.toString().trim():''}
-  },args:[action]})
+   if(globalThis.suiyeDoc!==url)delete globalThis.suiyeDoc
+   if(sensitive){delete globalThis.suiyeDoc;globalThis.stopSuiye?.();return {sensitive}}
+   if(action==='document')globalThis.suiyeDoc=globalThis.suiyeDoc===url?null:url
+   const docMode=globalThis.suiyeDoc===url
+   const nodes=[sel?.anchorNode,sel?.focusNode].map(n=>n?.nodeType===1?n:n?.parentElement)
+   const blocked=[document.activeElement,...nodes].some(n=>n?.closest('input,textarea,form'))
+   const editable=nodes.some(n=>n?.isContentEditable)
+   return {docMode,editable,on:!!globalThis.stopSuiye,text:action==='clip'&&!blocked&&(!editable||docMode)?sel?.toString().trim():''}
+  },args:[action,t.url]})
   if(r.sensitive){
    access('敏感页面已暂停划词')
    if(action!=='probe')say('敏感页面已暂停划词，请仅在普通文章页使用')
    return
   }
-  access('',r.on)
-  if(action==='toggle'){
+  access('',r.on,r.docMode)
+  if(action==='document'){
+   if(r.docMode&&!r.on){
+    await chrome.scripting.executeScript({target:{tabId:t.id,documentIds:[documentId]},files:['float.js']})
+    access('',true,true)
+   }
+   say(r.docMode?'已允许本页可编辑正文划词，刷新后关闭':'已关闭可编辑正文划词')
+  }else if(action==='toggle'){
    if(r.on)await chrome.scripting.executeScript({target:{tabId:t.id},func:()=>globalThis.stopSuiye?.()})
    else await chrome.scripting.executeScript({target:{tabId:t.id},files:['float.js']})
-   access('',!r.on);say(r.on?'本页划词已关闭':'本页划词已开启，选中文字即可摘录')
+   access('',!r.on,!r.on&&r.docMode);say(r.on?'本页划词已关闭':'本页划词已开启，选中文字即可摘录')
   }else if(action==='clip'){
-   if(!r.text)return say('请先在网页正文中选择文字')
+   if(!r.text)return say(r.editable&&!r.docMode?'请在「采集与高亮」开启本页可编辑正文划词':'请先在网页正文中选择文字')
    reason='missing';hint='摘录通信中断，请检查待处理记录'
    const ok=await chrome.runtime.sendMessage({type:'capturePage',tabId:t.id,page:t.url,windowId,text:r.text})
    if(!ok)say(ok===false?'已排队，请核对待处理摘录':'摘录失败，请重新选择')
@@ -617,7 +642,7 @@ function streamSelection(channel,page){
  function publish(check=false){
   const s=getSelection()
   const privateNode=n=>n?.parentElement?.closest('input,textarea,[contenteditable],[role=textbox]')
-  if(location.href!==page||document.querySelector('input[type=password],[autocomplete*="cc-" i],[autocomplete~="one-time-code" i],[autocomplete~="current-password" i],[autocomplete~="new-password" i]')||/\/(login|signin|sign-in|checkout|payment|banking|password|reset-password|oauth|mfa)(\/|$)/i.test(location.pathname)){
+  if(location.href!==page||Array.from(document.querySelectorAll('input[type=password],[autocomplete*="cc-" i],[autocomplete~="one-time-code" i],[autocomplete~="current-password" i],[autocomplete~="new-password" i]')).some(field=>field.getClientRects().length>0)||/\/(login|signin|sign-in|checkout|payment|banking|password|reset-password|oauth|mfa)(\/|$)/i.test(location.pathname)){
    port.postMessage({blocked:true});stop();return
   }
   const r=s?.rangeCount?s.getRangeAt(0):null
@@ -706,7 +731,7 @@ const panelService={
   const n=read(selected)
   if(!n||n.deletedAt)return ''
   return kind==='quotes'?rows(n.body).map(m=>m[0]).join('\n---\n'):n.body
- },markThought,editDraft,choose,pageAction,undoClip,closePanel:()=>chrome.sidePanel.close({windowId}),get windowId(){return windowId},pageMatches,pageAnchor,connect,refresh,createNote,toggle,workspace,download,evidence,
+ },markThought,editDraft,choose,pageAction,undoClip,closePanel:()=>chrome.sidePanel.close({windowId}),get windowId(){return windowId},pageMatches,pageAnchor,connect,refresh,createNote,toggle,workspace,download,evidence,markContext,
  async add(id,text){
   if(await append(id,{body:text})!=='saved')throw Error('未保存')
   refresh();say('想法已保存')

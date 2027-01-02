@@ -22,7 +22,7 @@ import {shallowReactive,ref, shallowRef, onMounted, onUnmounted} from 'vue'
 declare function panelDialog(text:string):Promise<boolean>
 type State={
  focusMark?:{page:string,tabId:number,quote:string,reply:(ok:boolean)=>void},ready?:boolean,access?:string,materialLabel?:string,
- delivery?:{text:string,uid:string,sourceUrl:string,reply:(ok:boolean|string)=>void},sourcePos?:number,sourceUrl?:string,questionMaterial?:string,floating?:boolean,undoPersonal?:boolean,undoable?:boolean,notes:{id:string,title:string}[],selected:string,pinned:boolean,
+ delivery?:{text:string,uid:string,sourceUrl:string,reply:(ok:boolean|string)=>void},sourcePos?:number,sourceUrl?:string,questionMaterial?:string,docMode?:boolean,floating?:boolean,undoPersonal?:boolean,undoable?:boolean,notes:{id:string,title:string}[],selected:string,pinned:boolean,
  cards:{text:string,annotate?:()=>void,ask?:()=>void,copy?:()=>void,link?:()=>void,remove?:()=>void,label?:string,url?:string,locate?:()=>Promise<void>}[],
  pending:{reason:string,host:string,label:string,onclick:()=>Promise<void>}[],count:string,status:string
 }
@@ -31,6 +31,7 @@ declare const panelService:{
  markThought(item:Match):Promise<boolean|null>
  pageMatches(url:string):Match[]|null
  pageMatches(url:string,countOnly:true):number|null
+ markContext(item:Match):{before:string,after:string}|null
  pageAnchor():unknown
  connect(listener:(data:Partial<State>)=>void,parser:typeof parseClips):()=>void
  editDraft():{id:string,body:string,headings:{pos:number,title:string}[],save:(text:string)=>Promise<string>}
@@ -230,6 +231,7 @@ async function approve(action:()=>Promise<void>){
  try{await action()}catch{state.status='未能核对，请重试'}
 }
 type Match={title:string,text:string,thought?:string,id:string,revision:number,pos:number,block:string}
+const thoughtFilter=ref('all')
 const mark=ref(''),compact=(s:string)=>s.replace(/\s+/g,'')
 async function focusMark(m:NonNullable<State['focusMark']>){
  const tab=await activeTab(service.windowId!)
@@ -238,9 +240,16 @@ async function focusMark(m:NonNullable<State['focusMark']>){
  visible.value=true;document.body.classList.add('revisit')
  await loadPage()
  if(current?.id!==m.tabId||current.url!==m.page)return false
+ thoughtFilter.value='all'
  mark.value=compact(m.quote)
  await nextTick()
- const first=document.querySelector<HTMLElement>('#matches .markFocus')
+ const hits=document.querySelectorAll<HTMLElement>('#matches .markFocus')
+ for(const card of hits)card.querySelector('details')?.setAttribute('open','')
+ if(hits.length>1){
+  message.value='相同原文对应 '+hits.length+' 条记录，请核对笔记标题后选择'
+  return true
+ }
+ const first=hits[0]
  if(first){first.scrollIntoView({block:'center'});first.focus({preventScroll:true})}
  else message.value='原文已变化或摘录已移除，请核对本页记录'
  return true
@@ -366,17 +375,20 @@ async function loadPage(){
   message.value=results.length?'本页有 '+results.length+' 条历史摘录 · 来自全部笔记':'未找到可确认属于本页的摘录。'
  }catch{if(seq===epoch)message.value='无法识别当前网页，请重新授权后重试。'}
 }
-async function restore(){
+let markRequest=0
+async function restore(mode:'restore'|'hide'|'find'='restore',item?:Match){
+ const request=++markRequest
  const seq=epoch, tab=current
  if(!tab?.url||!cards.value.length)return
  try{
   const now=await activeTab(tab.windowId)
   if(seq!==epoch)return
   if(now?.id!==tab.id||now.url!==tab.url)return loadPage()
-  const texts=[...new Set(cards.value.map(r=>r.text))]
-  const [entry]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:service.pageAnchor,args:['restore',tab.url,texts,null]})
-  if(seq===epoch)message.value=entry?.result||'页面未返回高亮结果'
- }catch{if(seq===epoch)message.value='无法恢复，请在网页点击扩展图标授权后重试。'}
+  if(request!==markRequest)return
+  const texts=item?.text??(mode==='hide'?[]:[...new Set(cards.value.map(r=>r.text))])
+  const [entry]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:service.pageAnchor,args:[mode,tab.url,texts,item?service.markContext(item):null]})
+  if(seq===epoch&&request===markRequest)message.value=entry?.result||'页面未返回高亮结果'
+ }catch{if(seq===epoch&&request===markRequest)message.value='无法恢复，请在网页点击扩展图标授权后重试。'}
 }
 async function restoreFromFeed(){
  visible.value=true;document.body.classList.add('revisit')
@@ -390,11 +402,11 @@ function switchView(on:boolean){
  void loadPage()
 }
 function activate(info:{windowId:number}){
- if(info.windowId===service.windowId){mark.value='';site.value='';state.floating=false;scheduleLookup()}
+ if(info.windowId===service.windowId){thoughtFilter.value='all';mark.value='';site.value='';state.floating=false;scheduleLookup()}
 }
 function update(id:number,info:{status?:string,url?:string},tab:Tab){
  if(tab.windowId!==service.windowId||!tab.active)return
- if(info.status==='loading'){mark.value='';clear();site.value='';state.floating=false;state.access='正在检查页面权限…'}
+ if(info.status==='loading'){thoughtFilter.value='all';mark.value='';clear();site.value='';state.floating=false;state.access='正在检查页面权限…'}
  else if(info.url||info.status==='complete')scheduleLookup()
 }
 // Last-chance copy only. Never replace the note or claim a save on page teardown.
@@ -517,6 +529,8 @@ onUnmounted(()=>{
  <Chat :visible="chatting" ref="chatView" panel :unsaved="!!draft&&draft.body!==editing" :note="state.selected" :selection="state.questionMaterial" :source-pos="state.sourcePos" :source-url="state.sourceUrl" :material-label="state.materialLabel" v-show="chatting" @close="readFeed" @clear="state.questionMaterial=''" />
  <section v-show="reading&&!chatting">
   <details class="siteGrant" id="markPrefs"><summary>采集与高亮</summary>
+   <button id="docCapture" :disabled="!state.ready" :aria-pressed="!!state.docMode" @click="service.pageAction('document')">{{state.docMode?'关闭':'开启'}}本页可编辑正文划词</button>
+   <small>适用于在线文档，也可能包含编辑中的私人文字。只在当前地址生效，刷新后关闭。</small>
    <label><input type="checkbox" id="liveMark" :checked="liveMark" :disabled="!prefReady" @change="setMark('liveMark',$event)">保存成功后高亮选区</label>
    <label><input type="checkbox" id="autoMark" :checked="autoMark" :disabled="!prefReady" @change="setMark('autoMark',$event)">回访自动恢复高亮</label>
    <small>划词工具加载后，即使侧栏已关闭，也会临时打开隐藏的扩展页，仅在本机检查前 100 条摘录（合计最多 12.8 万字符），仅高亮唯一匹配。点击网页高亮，在侧栏查看或修改想法。关闭划词可暂停本页。</small>
@@ -565,9 +579,14 @@ onUnmounted(()=>{
  </div>
  <div id="history"  :hidden="!visible">
   <div id="pageHint" role="status">{{ message }}</div>
-  <button id="highlight" :hidden="!cards.length" @click="restore">显示原文高亮</button>
+  <button id="highlight" :hidden="!cards.length" @click="restore()">显示原文高亮</button>
+  <button id="hideMarks" :hidden="!cards.length" @click="restore('hide')">隐藏高亮</button>
+  <div v-if="cards.length" class="thoughtFilters">
+   <button v-for="filter in ['all','plain','thought']" :key="filter" :aria-pressed="thoughtFilter===filter" @click="thoughtFilter=filter">{{filter==='all'?'全部':filter==='plain'?'仅摘录':'有批注'}} {{cards.filter(c=>filter==='all'||!!c.thought===(filter==='thought')).length}}</button>
+  </div>
   <div id="matches">
-   <article v-for="(item,i) in cards" :key="i" tabindex="-1" :class="{markFocus:mark&&compact(item.text)===mark}"><strong>{{ item.title }}</strong><br>{{ item.text }}<p v-if="item.thought">我的想法 · {{item.thought}}</p><button class="markThought" @click="writeThought(item)">{{item.thought?"修改想法":"＋ 添加想法"}}</button></article>
+   <article v-for="item in cards" v-show="thoughtFilter==='all'||!!item.thought===(thoughtFilter==='thought')" :key="item.id+':'+item.pos" tabindex="-1" :class="{markFocus:mark&&compact(item.text)===mark}"><strong>{{ item.title }}</strong><br>{{ item.text }}<details v-if="item.thought" open class="thoughtBody"><summary>我的想法</summary><p>{{item.thought}}</p></details>
+   <button class="findOriginal" @click="restore('find',item)">定位原文</button><button class="markThought" @click="writeThought(item)">{{item.thought?"修改想法":"＋ 添加想法"}}</button></article>
   </div>
  </div>
  <div class="bar"><b id="count">{{ state.count }}</b>

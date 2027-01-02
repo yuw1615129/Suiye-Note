@@ -26,7 +26,7 @@ function anchorSkip(result){
 }
 // Runs in the isolated world. No page text is written to the DOM.
 function liveSelection(page,id,text){
- if(location.href!==page||globalThis.suiyeSensitive?.()||!CSS.highlights||!globalThis.Highlight)return
+ if(location.href!==page||globalThis.suiyeHidden===page||globalThis.suiyeSensitive?.()||!CSS.highlights||!globalThis.Highlight)return
  const live=globalThis.suiyeLive??=new Map()
  if(text===null)live.delete(id)
  else{

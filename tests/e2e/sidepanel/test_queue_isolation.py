@@ -10,6 +10,25 @@ with sync_playwright() as p:
   q.on('pageerror',lambda e:errors.append(str(e)))
   q.goto(url.replace('index.html','panel.html'))
   q.wait_for_selector('#target option',state='attached')
+  assert q.evaluate('''async()=>{
+   await drain()
+   const jobs=Array.from({length:50},()=>drain())
+   await Promise.all(jobs)
+   return new Set(jobs).size===1 && drain()!==jobs[0]
+  }''')
+  assert q.evaluate('''async()=>{
+   let runs=0,release,started
+   const start=new Promise(resolve=>started=resolve)
+   const blocked=new Promise(resolve=>release=resolve)
+   const scan=captureScanner(async()=>{if(++runs===1){started();await blocked}})
+   const first=scan()
+   await start
+   const second=scan()
+   const joined=scan()
+   release()
+   await Promise.all([first,second,joined])
+   return first!==second&&second===joined&&runs===2
+  }''')
   other=q.evaluate("async()=> (await chrome.windows.create({url:'about:blank',focused:false})).id")
   q.evaluate("""async other=>{
    const make=(id,win)=>({id,windowId:win,target:target.value,pinned:true,time:Date.now(),body:id,source:{name:'测试',url:'https://example.org/article'}})

@@ -12,23 +12,33 @@ function read(id:string){
  const n=parseStoredNote(NoteDB.getItem('suiye-lab:'+id),id)
  if(n&&!n.deletedAt&&n.time>0)return n
 }
-export function noteChoices(n:Note):Material[]{
+export function noteChoices(n:Note,wholeOnly=false):Material[]{
  const make=(pos:number,text:string,name:string,url?:string)=>{
   const label=name.slice(0,80)||'未命名资料'
   return {kind:'evidence:'+n.id+':'+pos,text,label,ref:{id:n.id,pos,signature:anchorHint(n.id,text),label,url}}
  }
  const choices=[make(-1,n.body,'全文 · '+n.title)]
- for(const m of parseClips(proseOnly(n.body))){
+ if(wholeOnly)return choices
+ const prose=proseOnly(n.body)
+ for(const m of parseClips(prose)){
   let url
   try{const u=captureUrl(m[2]);if(!u.limited)url=u.url}catch{}
   choices.push(make(m.index!,m[0],'摘录 · '+m[1],url))
+ }
+ // Only saved Markdown spans are offered. No access to the reader's file cache.
+ for(const m of prose.matchAll(/^> 本地摘录 · [^\r\n]+\r?\n> [^\r\n]*(?:\r?\n> [^\r\n]*)*|^我的想法：[^\r\n]+/gm)){
+  const pos=m.index!,text=n.body.slice(pos,pos+m[0].length)
+  const item=make(pos,text,(text.startsWith('>')?'本地摘录':'个人批注')+' · '+n.title)
+  item.kind='reading:'+n.id+':'+pos
+  Object.assign(item.ref,{end:pos+text.length})
+  choices.push(item)
  }
  const stack:{level:number,m:Material}[]=[]
  function finish(end:number){
   const {m}=stack.pop()!,r=m.ref!
   r.end=end;m.text=n.body.slice(r.pos,end);r.signature=anchorHint(n.id,m.text)
  }
- for(const h of proseOnly(n.body).matchAll(/^(#{1,6})[ \t]+(.+)$/gm)){
+ for(const h of prose.matchAll(/^(#{1,6})[ \t]+(.+)$/gm)){
   while(stack.length&&stack.at(-1)!.level>=h[1].length)finish(h.index!)
   const m=make(h.index!,'','章节 · '+n.title.slice(0,30)+' / '+h[2])
   m.kind='section:'+n.id+':'+h.index;stack.push({level:h[1].length,m});choices.push(m)
@@ -39,22 +49,27 @@ export function noteChoices(n:Note):Material[]{
 export function availableNotes(ids:{id:string,title:string}[],group:string){
  return ids.filter(n=>!group||project(n.id)===group)
 }
-export function choices(id:string){
+export function choices(id:string,wholeOnly=false){
  const n=read(id)
- return n?noteChoices(n):[]
+ return n?noteChoices(n,wholeOnly):[]
 }
 // Revalidate only attached notes, once per distinct ID, immediately before sending.
 export function unchanged(items:Material[]){
- const segments=new Map<string,ReturnType<typeof read>>()
+ // A validation pass sees just one snapshot of each note and project. Never cache across sends.
+ const snapshots=new Map<string,ReturnType<typeof read>>()
+ const groups=new Map<string,string>()
  const byNote=new Map<string,Map<string,Material>>()
  for(const m of items){
   if(!m.ref||m.ref.pos===-2&&m.kind==='web')continue
   const id=m.ref.id
-  if(m.ref.group&&project(id)!==m.ref.group)return false
-  if(m.ref.sourceGroup!==undefined&&project(id)!==m.ref.sourceGroup)return false
-  if(m.ref.end&&!m.kind.startsWith('section:')){
-   if(!segments.has(id))segments.set(id,read(id))
-   const n=segments.get(id)
+  if(!groups.has(id))groups.set(id,project(id))
+  const group=groups.get(id)
+  if(m.ref.group&&group!==m.ref.group)return false
+  if(m.ref.sourceGroup!==undefined&&group!==m.ref.sourceGroup)return false
+  if(!snapshots.has(id))snapshots.set(id,read(id))
+  const n=snapshots.get(id)
+  if(!n)return false
+  if(m.ref.end&&!m.kind.startsWith('section:')&&!m.kind.startsWith('reading:')){
    if(m.kind.startsWith('local:')){
     if(!n||passageText(m.ref,n)!==m.text||m.ref.label!==m.label||!m.label.endsWith(' · '+(n.title||'未命名').slice(0,60)))return false
     if(m.kind.startsWith('local:body:')&&n.body!==m.text)return false
@@ -63,7 +78,11 @@ export function unchanged(items:Material[]){
    if(!n||passageText(m.ref,n)!==m.text||m.label!=='片段 · '+(n.title||'未命名').slice(0,70))return false
    continue
   }
-  if(!byNote.has(id))byNote.set(id,new Map(choices(id).map(x=>[x.kind,x])))
+  if(m.ref.pos===-1&&m.kind==='evidence:'+id+':-1'){
+   if(n.body!==m.text||m.label!==('全文 · '+n.title).slice(0,80))return false
+   continue
+  }
+  if(!byNote.has(id))byNote.set(id,new Map(noteChoices(n).map(x=>[x.kind,x])))
   if(m.kind==='web'){
    const exact=byNote.get(id)!.get('evidence:'+id+':'+m.ref.pos)
    if(!exact||exact.ref?.signature!==m.ref.signature)return false

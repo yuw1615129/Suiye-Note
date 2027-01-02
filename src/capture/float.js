@@ -1,6 +1,6 @@
 ;(()=>{
  if(globalThis.stopSuiye)return
- const sensitive=()=>document.querySelector('input[type=password],[autocomplete*="cc-" i],[autocomplete~="one-time-code" i],[autocomplete~="current-password" i],[autocomplete~="new-password" i]')||/\/(login|signin|sign-in|checkout|payment|banking|password|reset-password|oauth|mfa)(\/|$)/i.test(location.pathname)
+ const sensitive=()=>Array.from(document.querySelectorAll('input[type=password],[autocomplete*="cc-" i],[autocomplete~="one-time-code" i],[autocomplete~="current-password" i],[autocomplete~="new-password" i]')).some(field=>field.getClientRects().length>0)||/\/(login|signin|sign-in|checkout|payment|banking|password|reset-password|oauth|mfa)(\/|$)/i.test(location.pathname)
  if(sensitive()||!/^https?:$/.test(location.protocol))return
  const host=document.createElement('div'),root=host.attachShadow({mode:'closed'})
  host.style.cssText='all:initial;position:fixed;z-index:2147483647;display:none'
@@ -42,9 +42,13 @@
  function selection(){
   if(busy)return
   hide()
+  if(globalThis.suiyeDoc!==location.href)delete globalThis.suiyeDoc
   const sel=getSelection()
-  if(!sel?.rangeCount||sel.isCollapsed||document.activeElement?.matches('input,textarea')||document.activeElement?.isContentEditable||
-   [sel.anchorNode,sel.focusNode].some(n=>(n?.nodeType===1?n:n?.parentElement)?.isContentEditable)||sensitive())return
+  if(!sel?.rangeCount||sel.isCollapsed||document.activeElement?.matches('input,textarea')||document.activeElement?.closest("form")||
+   [sel.anchorNode,sel.focusNode].some(n=>{
+    const node=n?.nodeType===1?n:n?.parentElement
+    return node?.closest('input,textarea,form')||node?.isContentEditable&&globalThis.suiyeDoc!==location.href
+   })||sensitive())return
   text=sel.toString().trim()
   if(!text)return
   rect=sel.getRangeAt(0).getBoundingClientRect()
@@ -85,6 +89,7 @@
  chrome.runtime.sendMessage({type:'revisitReady'}).catch(()=>{})
  globalThis.stopSuiye=()=>{CSS.highlights?.delete('suiye-page');CSS.highlights?.delete('suiye-live');globalThis.suiyeLive?.clear()
   globalThis.suiyeLiveStyle?.remove();globalThis.suiyePageStyle?.remove()
+  delete globalThis.suiyeDoc
   delete globalThis.suiyeSensitive
   control.abort();hide();host.remove();delete globalThis.stopSuiye}
 })()

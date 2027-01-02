@@ -5,7 +5,7 @@
     "sandbox": "sandbox allow-scripts; default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:"
   },
   "name": "随页摘录",
-  "version": "1.1.5",
+  "version": "1.2.1",
   "permissions": [
     "contextMenus",
     "storage",

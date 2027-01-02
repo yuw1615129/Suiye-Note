@@ -1,4 +1,26 @@
 [
+  {"version": "1.2.1", "title": "保存恢复与批量处理", "internal": false, "changes": [{"kind": "修复", "text": "本地摘录写入失败后只重试保存，避免重复追加。"},{"kind": "优化", "text": "合并等待中的自动采集检查，减少 AI 批量全文读取和复杂文档解析开销。"}]},
+  {"version": "1.2.0", "title": "多文档阅读", "internal": false, "changes": [{"kind": "新增", "text": "可同时打开 DOCX 正文、HTML、Markdown 和 TXT，切换阅读并将选区保存至当前笔记。"}]},
+  {"version": "1.1.9", "title": "阅读与批注分析", "internal": false, "changes": [{"kind": "新增", "text": "AI 材料可单独选择本地摘录与个人批注，跨笔记分析后通过引用回到笔记。"}]},
+  {"version": "1.1.8", "title": "本地阅读", "internal": false, "changes": [{"kind": "新增", "text": "在工作台打开 HTML、Markdown 和 TXT，只将选中的文字和文件名写入当前笔记。"}]},
+  {
+    "version": "1.1.7",
+    "title": "本页批注与原文定位",
+    "internal": false,
+    "changes": [
+      {"kind":"新增","text":"本页摘录支持筛选、折叠想法、定位原文和临时隐藏高亮。"},
+      {"kind":"优化","text":"同一段文字对应多条记录时提示核对来源。"}
+    ]
+  },
+  {
+    "version": "1.1.6",
+    "title": "网页摘录兼容性",
+    "internal": false,
+    "changes": [
+      {"kind": "新增", "text": "在采集与高亮中可临时启用当前网页的可编辑正文划词。"},
+      {"kind": "修复", "text": "隐藏登录框与只读正文误阻止摘录的问题。"}
+    ]
+  },
   {
     "version": "1.1.5",
     "title": "笔记归属快捷管理",

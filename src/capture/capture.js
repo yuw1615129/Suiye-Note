@@ -33,6 +33,21 @@ function writeCapture(id,item,rows,notify){
 }
 
 // Register before taking the initial snapshot. Ignore diagnostics and daily snapshots.
+// Only merge automatic scans waiting for the lock. Another event after acquisition
+// must schedule a fresh snapshot. Manual authorization never joins this queue.
+function captureScanner(scan){
+ let pending
+ return ()=>{
+  if(pending)return pending
+  const job=navigator.locks.request('suiye-capture',()=>{
+   pending=undefined
+   return scan()
+  })
+  pending=job
+  job.catch(()=>{if(pending===job)pending=undefined})
+  return job
+ }
+}
 function watchCaptures(run,delay){
  let timer
  const changed=(changes,area)=>{
