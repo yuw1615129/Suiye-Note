@@ -32,7 +32,7 @@ with sync_playwright() as p:
   assert not errors
   t.click('#add')
   t.fill('#title','阅读研究')
-  t.evaluate(r"change('> 本地摘录 · study.txt\n> 研究材料一\n\n我的想法：仅在明确选择后发送\n\n其余私密段落')")
+  t.evaluate(r"change('> 本地摘录 · study.txt\n> 研究材料一\n\n我的想法：仅在明确选择后发送\n想法续行：私密续行\n\n其余私密段落')")
   assert t.evaluate('save()')
   target=t.evaluate('current.id')
   t.click('#add')
@@ -41,6 +41,8 @@ with sync_playwright() as p:
    t.click('#research summary');t.click('#research summary')
   t.select_option('#research select',target)
   expect(t.locator('.readingHit')).to_have_count(2)
+  expect(t.locator('.readingHit').last).to_contain_text('私密续行')
+  expect(t.locator('.readingHit').first).not_to_contain_text('私密续行')
   t.locator('.readingHit').first.click()
   t.click('#analyzeReading')
   assert len(sent)==1
@@ -49,7 +51,7 @@ with sync_playwright() as p:
   t.click('#directSend')
   expect(t.locator('.chatA')).to_be_visible()
   assert len(sent)==2 and '研究材料一' in str(sent[-1]) and '章1' in str(sent[-1])
-  assert '明确选择' not in str(sent[-1]) and '其余私密' not in str(sent[-1])
+  assert '明确选择' not in str(sent[-1]) and '私密续行' not in str(sent[-1]) and '其余私密' not in str(sent[-1])
   t.get_by_role('button',name='[1] 本地摘录 · 阅读研究').click()
   expect(t.locator('#title')).to_have_value('阅读研究')
   assert not errors

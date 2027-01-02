@@ -163,6 +163,18 @@ function memoryOptions():Material[]{
 }
 declare function recommendedMemories<T extends {text:string,project?:string}>(items:T[],query:string):{m:T,why:string}[]
 const recommended=computed(()=>recommendedMemories(options.value.map(o=>({...o,project:o.label==='项目记忆'?'yes':''})),thread.value.draft+' '+(thread.value.material?.text.slice(0,500)||'')).filter(r=>r.why).slice(0,3))
+function attachThought(e:Event){
+ const {id,pos,end}=(e as CustomEvent).detail
+ if(busyChat.value){message.value='请等当前对话结束后再添加批注';return}
+ const item=choices(id).find(m=>m.kind==='reading:'+id+':'+pos&&m.ref?.end===end)
+ if(item){
+  include(item)
+  nextTick(()=>document.getElementById('chatInput')?.scrollIntoView({block:'nearest'}))
+ }
+ else message.value='批注已变化，请重新选择'
+}
+onMounted(()=>{if(!props.panel)window.addEventListener('chat-thought',attachThought)})
+onUnmounted(()=>window.removeEventListener('chat-thought',attachThought))
 function include(m:Material){
  const t=thread.value,extra=t.extra||[]
  if(materials.value.some(x=>x.kind===m.kind)){message.value='该材料已添加';return}

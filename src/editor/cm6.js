@@ -299,9 +299,29 @@ const folds=StateField.define({
  },
  provide:f=>EditorView.decorations.from(f)
 })
+class ThoughtHeader extends WidgetType {
+ constructor(pos,end,closed){super();Object.assign(this,{pos,end,closed})}
+ eq(w){return this.pos===w.pos&&this.end===w.end&&this.closed===w.closed}
+ toDOM(view){
+  const row=document.createElement('span'),{pos,end,closed}=this
+  row.className='thoughtHeader'
+  const label=document.createElement('strong')
+  label.textContent='我的批注'
+  row.append(label)
+  const from=pos+'我的想法：'.length
+  button(row,closed?'展开':'收起',()=>{
+   const sel=view.state.selection.main
+   view.dispatch({effects:toggleClip.of({from,to:end,open:closed}),
+    selection:!closed&&sel.to>from&&sel.from<end?{anchor:from}:undefined})
+  }).setAttribute('aria-expanded',String(!closed))
+  for(const [name,action] of [['编辑','edit'],['复制','copy'],['问 AI','ask'],['删除','delete']])
+   button(row,name,()=>hooks.thought(action,pos,end))
+  return row
+ }
+}
 class SourceLink extends WidgetType {
- constructor(url,from,to,collapsed){super();Object.assign(this,{url,from,to,collapsed})}
- eq(other){return this.url.href===other.url.href&&this.from===other.from&&this.to===other.to&&this.collapsed===other.collapsed}
+ constructor(url,from,to,collapsed,canAdd){super();Object.assign(this,{url,from,to,collapsed,canAdd})}
+ eq(other){return this.canAdd===other.canAdd&&this.url.href===other.url.href&&this.from===other.from&&this.to===other.to&&this.collapsed===other.collapsed}
  toDOM(view){
   const row=document.createElement('span')
   row.className='clipControls'
@@ -326,6 +346,8 @@ class SourceLink extends WidgetType {
     selection:!collapsed&&sel.to>from&&sel.from<to?{anchor:from}:undefined})
   })
   toggle.setAttribute('aria-expanded',String(!collapsed))
+  if(this.canAdd)
+   button(row,'＋ 批注',()=>hooks.thought('add',to,to))
   return row
  }
 }
@@ -333,8 +355,12 @@ class SourceLink extends WidgetType {
 const sourceIndex=new WeakMap()
 function sourceLines(doc){
  if(sourceIndex.has(doc))return sourceIndex.get(doc)
- const lines=new Map()
- for(const m of quotes(doc.toString())){
+ const lines=new Map(),text=doc.toString()
+ if(hooks.thought)for(const m of hooks.thoughts(text)){
+  const first=doc.lineAt(m.index).number,end=m.index+m[0].length
+  for(let i=first;i<=doc.lineAt(end).number;i++)lines.set(i,{kind:i===first?'thoughtHead':'thoughtLine',end})
+ }
+ for(const m of quotes(text)){
   let url
   try{url=new URL(m[2])}catch{continue}
   if(!['https:','http:'].includes(url.protocol))continue
@@ -589,11 +615,18 @@ function decorate(view){
    seen.add(i)
    const line=state.doc.line(i)
    marks.push(Decoration.line({class:card.kind}).range(line.from))
+   if(card.kind==='thoughtHead'){
+    const from=line.from+'我的想法：'.length
+    let closed=false
+    state.field(folds).between(from,from,(a,b)=>{if(a===from&&b===card.end)closed=true})
+    hide(line.from,from,new ThoughtHeader(line.from,card.end,closed))
+   }
+   if(card.kind==='thoughtLine')hide(line.from,line.from+'想法续行：'.length)
    if(card.kind==='sourceHead'){
     let collapsed=false
     state.field(folds).between(line.to,line.to,(a,b)=>{if(a===line.to&&b===card.end)collapsed=true})
     if(collapsed||!editing(line.from,line.to+1))
-     marks.push(Decoration.widget({widget:new SourceLink(card.url,line.to,card.end,collapsed),side:-1}).range(line.to))
+     marks.push(Decoration.widget({widget:new SourceLink(card.url,line.to,card.end,collapsed,!!hooks.thought&&!/^\n{1,3}我的想法：[^\n]/.test(state.sliceDoc(card.end,Math.min(card.end+12,state.doc.length)))),side:-1}).range(line.to))
    }
   }
  }
@@ -693,7 +726,7 @@ const live=ViewPlugin.fromClass(class {
 },{decorations:p=>p.decorations,
  provide:plugin=>EditorView.atomicRanges.of(view=>{
   const ranges=view.plugin(plugin)?.decorations
-  return ranges?ranges.update({filter:(_a,_b,d)=>d.spec.widget instanceof MediaWidget&&!d.spec.widget.diagram}):Decoration.none
+  return ranges?ranges.update({filter:(_a,_b,d)=>d.spec.widget instanceof ThoughtHeader||d.spec.widget instanceof MediaWidget&&!d.spec.widget.diagram}):Decoration.none
  })
 })
 

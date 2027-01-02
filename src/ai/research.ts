@@ -26,9 +26,10 @@ export function noteChoices(n:Note,wholeOnly=false):Material[]{
   choices.push(make(m.index!,m[0],'摘录 · '+m[1],url))
  }
  // Only saved Markdown spans are offered. No access to the reader's file cache.
- for(const m of prose.matchAll(/^> 本地摘录 · [^\r\n]+\r?\n> [^\r\n]*(?:\r?\n> [^\r\n]*)*|^我的想法：[^\r\n]+/gm)){
+ for(const m of prose.matchAll(/^> 本地摘录 · [^\r\n]+\r?\n> [^\r\n]*(?:\r?\n> [^\r\n]*)*|^我的想法：[^\r\n]+(?:\r?\n想法续行：[^\r\n]*)*/gm)){
   const pos=m.index!,text=n.body.slice(pos,pos+m[0].length)
   const item=make(pos,text,(text.startsWith('>')?'本地摘录':'个人批注')+' · '+n.title)
+  if(text.startsWith('我的想法：'))item.text=text.replace(/\r?\n想法续行：/g,'\n')
   item.kind='reading:'+n.id+':'+pos
   Object.assign(item.ref,{end:pos+text.length})
   choices.push(item)
@@ -89,6 +90,7 @@ export function unchanged(items:Material[]){
    continue
   }
   const now=byNote.get(id)!.get(m.kind)
+  if(m.kind.startsWith('reading:')&&now?.ref?.signature!==m.ref.signature)return false
   if(!now||now.text!==m.text||now.label!==m.label)return false
  }
  return true

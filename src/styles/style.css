@@ -110,6 +110,19 @@ body.focus{grid-template-columns:clamp(215px,19vw,300px) minmax(0,1fr)}
 #format button[aria-label^="加粗"]{font-weight:800}
 #format button[aria-label="行内代码"],#format button[aria-label="代码块"]{font-size:12px}
 #body .cm-line:is(.sourceHead,.sourceBody,.sourceEnd){background:#f3f2fc;border-left:3px solid #7867d9;padding-left:15px;color:#353355}
+#body .cm-line:is(.thoughtHead,.thoughtLine),.previewThought{background:#f1f8f6;border-left:3px solid #399382;padding:0 16px;color:#23463f}
+#body .cm-line.thoughtHead{border-radius:0 10px 0 0;padding-top:6px}
+#body .cm-line:is(.thoughtHead,.thoughtLine):not(:has(+ .thoughtLine)){border-bottom-right-radius:10px;padding-bottom:6px}
+#body .thoughtHeader{display:inline-flex;width:100%;vertical-align:top;gap:5px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
+.thoughtHeader strong,.previewThought summary{color:#236e61;font-size:14px;font-weight:600;margin-right:auto}
+.thoughtHeader button{font-size:12px;padding:3px 6px;color:#336b62}
+.thoughtHeader button:last-child,.thoughtDialog .danger{color:#a42b42}
+.previewThought{white-space:pre-wrap;padding:12px 16px;border-radius:0 10px 10px 0}
+.previewThought summary{cursor:pointer}
+.thoughtDialog{width:min(440px,90vw);padding:22px;border:none;border-radius:16px;color:#292541}
+.thoughtDialog h3{margin:0 0 14px}
+.thoughtDialog textarea{box-sizing:border-box;width:100%;font:inherit;line-height:1.65;resize:vertical}
+.thoughtDialog footer{display:flex;justify-content:flex-end;gap:12px;margin-top:16px}
 #body .cm-line.sourceHead{border-radius:0 10px 0 0;color:#685e94;font-size:14px;font-weight:600}
 #body .cm-line.sourceEnd{border-radius:0 0 10px 0}
 .sourceJump{display:inline-block;margin-left:12px;color:#5647b2;text-decoration:none;font:12px/1.7 "Segoe UI",sans-serif;overflow-wrap:anywhere}

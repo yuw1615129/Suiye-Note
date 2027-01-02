@@ -9,6 +9,8 @@ const body=WorkspaceUI.attachEditor(host,{
  composition:active=>{composing=active},
  shortcut:e=>editorShortcut(e),
  quotes,button,statusText:s=>statusText(s),
+ thoughts:text=>documentInfo(text).prose.matchAll(/^我的想法：[^\r\n]+(?:\r?\n想法续行：[^\r\n]*)*/gm),
+ thought:workspaceThought,
  inline:marker=>inline(marker),insertLink:()=>insertLink(),
  tools:()=>editorActions,
  askSelection(task){
@@ -762,7 +764,7 @@ function view(){
  read.hidden=mode<2
  if(mode===3){
   const y=read.scrollTop
-  read.innerHTML=renderMd(body.value)
+  read.innerHTML=renderMd(body.value,true)
   void NoteMedia.hydrate(read)
   read.scrollTop=y
  }
@@ -894,6 +896,59 @@ function edit(event){
   else refreshActions()
  }else render()
  scheduleList()
+}
+async function workspaceThought(action,pos,end){
+ const note=current,original=body.value
+ const text=decodeThought(original.slice(pos,end).replace(/^我的想法：/,''))
+ if(action==='copy'){
+  try{await navigator.clipboard.writeText(text);statusText('已复制批注')}catch{statusText('复制失败，请手动复制')}
+  return
+ }
+ if(composing||!note||$('dialog[open]'))return
+ if(action==='ask'){
+  if(busy||review?.target)return statusText('请先完成当前 AI 任务')
+  if(!await save()||note!==current||dirty||original!==body.value||!currentVersion())return statusText('请先保存并核对笔记')
+  showCard(true);el('chatMode').click()
+  window.dispatchEvent(new CustomEvent('chat-thought',{detail:{id:note.id,pos,end}}))
+  return
+ }
+ const erase=action==='delete',add=action==='add'
+ const d=document.createElement('dialog')
+ d.className='thoughtDialog'
+ d.setAttribute('aria-labelledby','thoughtTitle')
+ d.innerHTML='<h3 id="thoughtTitle"></h3><textarea aria-label="批注内容" rows="6"></textarea><small></small><footer></footer>'
+ d.querySelector('h3').textContent=erase?'删除这条批注？原文摘录会保留':add?'添加批注':'编辑批注'
+ const field=d.querySelector('textarea'),hint=d.querySelector('small'),bar=d.querySelector('footer')
+ field.value=text;field.readOnly=erase
+ button(bar,'取消',()=>d.close())
+ const ok=button(bar,erase?'删除':'保存',()=>{
+  if(current!==note||original!==body.value||!currentVersion()||composing){
+   hint.textContent='笔记已变化，请复制草稿后重新核对。';return
+  }
+  const insert=erase?'':(add?'\n\n':'')+'我的想法：'+encodeThought(field.value.trim())
+  const a=quotes(original)
+  const attached=erase&&a.some(m=>m.index+m[0].replace(/\n$/,'').length===pos-2)
+  const next=original.slice(0,attached?pos-2:pos)+insert+original.slice(end)
+  const b=quotes(next)
+  if(a.length!==b.length||a.some((m,i)=>m[0].trimEnd()!==b[i][0].trimEnd())){
+   hint.textContent='此操作会改变摘录，请在源码中核对。';return
+  }
+  d.close()
+  if(next!==original)change(next)
+ })
+ ok.className=erase?'danger':'main'
+ field.oninput=()=>{
+  const n=field.value.trim().length
+  ok.disabled=!erase&&(!n||n>4000)
+  hint.textContent=erase?'删除后可撤销':n+' / 4000 字符 · Ctrl / ⌘ + Enter 保存'
+ }
+ field.oninput()
+ field.onkeydown=e=>{
+  if(!erase&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.isComposing&&e.keyCode!==229&&!e.repeat){e.preventDefault();ok.click()}
+ }
+ d.onclose=()=>d.remove()
+ document.body.append(d);d.showModal()
+ if(erase)bar.firstChild.focus()
 }
 function change(text,clips=current.clips){
  body.replace(text,clips)
@@ -1542,7 +1597,7 @@ window.addEventListener('reader-clip',e=>{
   const block='> 本地摘录 · '+safe(d.name)+'\n> '+safe(d.text).replace(/\n/g,'\n> ')
   const next=body.value+(body.value?'\n\n':'')+block
   if(!proseOnly(next).endsWith(block))return '请先闭合笔记中的代码围栏'
-  const addition=block+(d.thought.trim()?'\n\n我的想法：'+safe(d.thought.trim().replace(/[\r\n]+/g,' ')):'')
+  const addition=block+(d.thought.trim()?'\n\n我的想法：'+encodeThought(safe(d.thought.trim())):'')
   const offset=next.length-block.length
   const matches=()=>current===note&&body.value.startsWith(addition,offset)
   d.retry=async()=>{

@@ -13,6 +13,8 @@ main{overflow:auto;flex:1;min-height:80px;padding:0 16px}.bar{padding-top:0}arti
 .thoughtFilters{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
 .thoughtFilters [aria-pressed=true]{background:#eee9ff;color:#5438af}
 #matches .thoughtBody{margin:8px 0;padding:8px 10px;border-left:3px solid #886add;background:#f6f3ff;border-radius:6px;white-space:pre-wrap}
+main article.hasThought{border-inline-start:3px solid #886add}
+button.deleteThought{color:#a42b42}
 .thoughtBody summary{cursor:pointer;color:#5438af}
 .thoughtBody p{margin:6px 0 0}
 #matches strong{color:#5944b0}

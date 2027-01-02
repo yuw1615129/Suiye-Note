@@ -61,10 +61,10 @@ with sync_playwright() as p:
  def choose():
   t.locator('#localReader article').evaluate("a=>{getSelection().selectAllChildren(a);a.dispatchEvent(new MouseEvent('mouseup'))}")
  choose()
- t.fill('#localReader textarea','阅读想法')
+ t.fill('#localReader textarea','阅读想法\n多行思考')
  t.click('#localReader footer button')
  t.wait_for_selector('#localReader [role=status]:has-text("已保存")')
- assert t.evaluate("body.value.includes('来源.html')&&body.value.includes('阅读想法')&&!body.value.includes('file://')")
+ assert t.evaluate("body.value.includes('来源.html')&&body.value.includes('阅读想法\\n想法续行：多行思考')&&!body.value.includes('file://')")
  t.locator('.docTabs button').nth(1).click()
  assert t.inner_text('#localReader article')=='# idea'
  t.locator('.docTabs button').nth(2).click()

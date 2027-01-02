@@ -1,7 +1,7 @@
 const el=id=>document.getElementById(id),prefix='suiye-lab:'
 const read=id=>parseStoredNote(NoteDB.getItem(prefix+id),id)
 // Keep confirmation inside the side panel, even on browsers suppressing native prompts.
-function panelDialog(message,input=false,initial=""){
+function panelDialog(message,input=false,initial="",annotation=false){
  if(document.querySelector('dialog[open]'))return Promise.resolve(null)
  return new Promise(resolve=>{
   const d=document.createElement('dialog')
@@ -12,6 +12,26 @@ function panelDialog(message,input=false,initial=""){
   const field=d.querySelector('textarea')
   field.value=initial
   field.hidden=field.disabled=!input
+  if(annotation){
+   const hint=document.createElement('small')
+   hint.id='thoughtLimit'
+   field.after(hint)
+   field.setAttribute('aria-describedby',hint.id)
+   field.rows=5
+   field.oninput=()=>{
+    const n=field.value.trim().length
+    elButton.disabled=!n||n>4000
+    hint.textContent=n>4000?'已超出 '+(n-4000)+' 字符，请精简后保存':n+' / 4000 字符 · Ctrl / ⌘ + Enter 保存'
+   }
+   const elButton=d.querySelector('#panelOK')
+   field.oninput()
+   field.onkeydown=e=>{
+    if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&!e.isComposing&&e.keyCode!==229&&!e.repeat){
+     e.preventDefault()
+     if(!elButton.disabled)field.form.requestSubmit(elButton)
+    }
+   }
+  }
   d.querySelector('button').onclick=()=>d.close()
   d.onclose=()=>{d.remove();resolve(d.returnValue==='ok'?(input?field.value.trim():true):null)}
   document.body.append(d);d.showModal()
@@ -78,21 +98,13 @@ async function undoClip(){
 async function copyCard(text){
  try{await navigator.clipboard.writeText(text);say('已复制')}catch{say('复制失败，请手动复制')}
 }
-async function annotate(note,m){
- const value=await panelDialog('在这条摘录下添加想法',true)
- if(!value)return
+async function annotate(note,m,erase=false){
+ const pos=m.index,block=m[0]
+ const thought=decodeThought(adjacentThought(note.body,pos,block).old?.[1]||'')
  try{
-  const id=note.id
-  await navigator.locks.request('suiye:note:'+id,async()=>{
-   if(selected!==id||NoteDB.getItem(prefix+id)!==JSON.stringify(note))throw Error()
-   const end=m.index+m[0].trimEnd().length
-   const body=note.body.slice(0,end)+'\n\n我的想法：'+value.replace(/[\r\n]+/g,' ')+note.body.slice(end)
-   if(rows(body).length!==rows(note.body).length)throw Error()
-   await NoteDB.write(prefix+id,JSON.stringify({...note,body,time:Date.now()}))
-   invalidateSource(id);scheduleSnapshot()
-  })
-  refresh();say('想法已写在对应摘录下方')
- }catch{say('内容已变化或空间不足，未写入想法')}
+  const ok=await markThought({id:note.id,revision:note.time,pos,block,thought},note,erase)
+  if(ok!==null)say(ok?(erase?'已删除想法，原文摘录已保留':'想法已保存'):'笔记或摘录已变化，请重新核对')
+ }catch(e){say(e.message==='想法最多 4000 字符'?e.message:'想法未保存，请检查可用空间')}
 }
 // Cache only the list projection. Re-read the target before any operation.
 const summaries=new Map(),staleIds=new Set()
@@ -143,17 +155,19 @@ function refresh(id=selected){
    }catch{say('版本变化或空间不足，未覆盖原文')}
   }
  }
+ let previous
  function card(text,m,offset=0){
   if(!text.trim())return
-  if(!m&&cards.at(-1)?.url&&/^我的想法：/.test(text.trim())){
-   const [thought]=text.trim().split(/\n\s*\n/)
-   cards.at(-1).thought=thought
-   cards.at(-1).revise=revise(thought,offset+text.indexOf(thought))
+  const adjacent=!m&&cards.at(-1)?.url&&previous&&adjacentThought(note.body,previous.index,previous[0]).old
+  if(adjacent&&text.trimStart().startsWith("我的想法："+adjacent[1])){
+   const thought='我的想法：'+adjacent[1]
+   cards.at(-1).thought=decodeThought(thought)
+   cards.at(-1).older=/^(?:\r?\n){1,3}我的想法：[^\r\n]/.test(text.trimStart().slice(thought.length))
    offset+=text.indexOf(thought)+thought.length
    text=text.slice(text.indexOf(thought)+thought.length)
-   if(!text)return
+   if(!text.trim())return
   }
-  cards.push({time:m?times.get(anchorHint(m[2],text.trim())):undefined,text:text.trim(),revise:m?undefined:revise(text.trim(),offset+text.indexOf(text.trim())),annotate:m?()=>annotate(note,m):undefined,ask:m?()=>emit({questionMaterial:text.trim(),materialLabel:"摘录内容",sourcePos:m.index,sourceUrl:""}):undefined,copy:()=>copyCard(text.trim()),link:m?()=>copyCard(m[2]):undefined,remove:m?()=>removeClip(note,m):undefined,label:m?.[1],url:m?.[2],locate:m?async()=>{
+  cards.push({time:m?times.get(anchorHint(m[2],text.trim())):undefined,text:text.trim(),revise:m?undefined:revise(text.trim(),offset+text.indexOf(text.trim())),annotate:m?(erase=false)=>annotate(note,m,erase):undefined,ask:m?()=>emit({questionMaterial:text.trim(),materialLabel:"摘录内容",sourcePos:m.index,sourceUrl:""}):undefined,copy:()=>copyCard(text.trim()),link:m?()=>copyCard(m[2]):undefined,remove:m?()=>removeClip(note,m):undefined,label:m?.[1],url:m?.[2],locate:m?async()=>{
     try{
      const src=captureUrl(m[2])
      if(src.limited||note.clips?.some(c=>c.limitedSource===sourceIdentity(src.url)))return say('来源不完整，请手动打开并核对。')
@@ -173,6 +187,7 @@ function refresh(id=selected){
  for(const m of items){
   card(note.body.slice(last,m.index).replace(/---\s*$/,''),null,last)
   card(m[0].slice(m[0].indexOf('\n')).replace(/^> /gm,''),m)
+  previous=m
   last=m.index+m[0].length
  }
  card(note.body.slice(last),null,last)
@@ -326,17 +341,10 @@ function message(msg,sender,reply){
   if(msg.type==='privateThought'&&!sender.tab){
    if(document.querySelector('dialog[open]')){reply(null);return}
    const target=pin||selected
-   panelDialog('写想法 · 与选区一起保存',true).then(value=>{
+   panelDialog('写想法 · 与选区一起保存',true,'',true).then(value=>{
     if((pin||selected)!==target){say('目标笔记已变化，请重新摘录');reply(null)}
     else reply(value||null)
    },()=>reply(null))
-   const field=document.querySelector('#panelDialog textarea')
-   if(field){
-    field.maxLength=4000
-    field.onkeydown=e=>{
-     if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&!e.isComposing){e.preventDefault();field.form.requestSubmit(el('panelOK'))}
-    }
-   }
    return true
   }
   if(msg.type==='focusMark'&&!sender.tab){
@@ -440,24 +448,33 @@ function candidates(url){
 function adjacentThought(body,pos,block){
  const end=pos+block.replace(/\r?\n$/,'').length
  const after=body.slice(end)
- const old=after.match(/^(?:\r?\n){1,3}我的想法：([^\r\n]+)/)
+ const old=after.match(/^(?:\r?\n){1,3}我的想法：([^\r\n]+(?:\r?\n想法续行：[^\r\n]*)*)/)
  return {end,old,after}
 }
-async function markThought(item){
+async function markThought(item,expectedNote,erase=false){
  const {id,pos,block,thought}=item,key=prefix+id
  const raw=NoteDB.getItem(key),note=parseStoredNote(raw,id)
- if(!note||note.deletedAt||note.time!==item.revision||!rows(note.body).some(m=>m.index===pos&&m[0]===block))return false
+ if(!note||note.deletedAt||note.time!==item.revision)return false
+ const before=rows(note.body)
+ if(!before.some(m=>m.index===pos&&m[0]===block))return false
+ if(expectedNote&&(selected!==id||raw!==JSON.stringify(expectedNote)))return false
  const {end,after,old}=adjacentThought(note.body,pos,block)
- if((old?.[1]||'')!==(thought||''))return false
- const input=await panelDialog(old?'修改这条摘录的想法':'为这条摘录添加想法',true,thought||'')
+ if(decodeThought(old?.[1]||'')!==(thought||''))return false
+ if(erase&&!old)return false
+ const input=erase?await panelDialog('只删除这条想法？原文摘录和其他内容会保留。\n'+thought):await panelDialog(old?'修改这条摘录的想法':'为这条摘录添加想法',true,thought||'',true)
  if(!input)return null
- if(input.length>4000)throw Error('想法最多 4000 字符')
- const text=input.replace(/[\r\n]+/g,' ')
+ if(!erase&&input.length>4000)throw Error('想法最多 4000 字符')
+ const text=erase?'':encodeThought(input)
  return navigator.locks.request('suiye:note:'+id,async()=>{
-  if(NoteDB.getItem(key)!==raw)return false
-  const body=note.body.slice(0,end)+'\n\n我的想法：'+text+after.slice(old?.[0].length||0)
-  if(rows(body).length!==rows(note.body).length)return false
-  await NoteDB.write(key,JSON.stringify({...note,body,time:Date.now(),sideRevision:crypto.randomUUID()}))
+  if((expectedNote&&selected!==id)||NoteDB.getItem(key)!==raw)return false
+  if(old?.[1]===text)return true
+  const start=old?end+old[0].length-old[1].length:end
+  const body=erase?note.body.slice(0,end)+after.slice(old[0].length):note.body.slice(0,start)+(old?'':'\n\n我的想法：')+text+after.slice(old?.[0].length||0)
+  const clips=rows(body)
+  if(clips.length!==before.length||clips.some((m,i)=>m[0].replace(/\r?\n$/,'')!==before[i][0].replace(/\r?\n$/,'')))return false
+  const next=JSON.stringify({...note,body,time:Date.now(),sideRevision:crypto.randomUUID()})
+  await NoteDB.write(key,next)
+  if(erase&&selected===id)removed={id,raw,next,personal:true}
   invalidateSource(id);scheduleSnapshot();refresh()
   return true
  })
@@ -504,7 +521,7 @@ function pageMatches(url,countOnly=false,limit=Infinity){
    if(countOnly)count++
    else{
     const thought=adjacentThought(n.body,m.index,m[0]).old?.[1]
-    found.push({title:n.title||'无标题',text,thought,id,revision:n.time,pos:m.index,block:m[0]})
+    found.push({title:n.title||'无标题',text,thought:thought&&decodeThought(thought),id,revision:n.time,pos:m.index,block:m[0]})
     if(found.length>=limit)return found
    }
   }
@@ -731,7 +748,7 @@ const panelService={
   const n=read(selected)
   if(!n||n.deletedAt)return ''
   return kind==='quotes'?rows(n.body).map(m=>m[0]).join('\n---\n'):n.body
- },markThought,editDraft,choose,pageAction,undoClip,closePanel:()=>chrome.sidePanel.close({windowId}),get windowId(){return windowId},pageMatches,pageAnchor,connect,refresh,createNote,toggle,workspace,download,evidence,markContext,
+ },markThought:(item,erase=false)=>markThought(item,null,erase),editDraft,choose,pageAction,undoClip,closePanel:()=>chrome.sidePanel.close({windowId}),get windowId(){return windowId},pageMatches,pageAnchor,connect,refresh,createNote,toggle,workspace,download,evidence,markContext,
  async add(id,text){
   if(await append(id,{body:text})!=='saved')throw Error('未保存')
   refresh();say('想法已保存')

@@ -1,3 +1,10 @@
+// Only explicitly marked continuation lines belong to a saved thought.
+function encodeThought(value){
+ return value.replace(/\r\n?|\n/g,'\n想法续行：')
+}
+function decodeThought(value){
+ return value.replace(/\r?\n想法续行：/g,'\n')
+}
 function clipMarkdown(name,url,text){
  return '> 原文摘录自 ['+name.replace(/[\[\]\r\n]/g,' ')+']('+url+')\n> '+text.trim().replace(/^原文摘录自 \[(?=[^\r\n]*\]\(https?:\/\/[^\s]+\)\r?$)/gm,'原文摘录自 \\[').replace(/\r?\n/g,'\n> ')
 }
@@ -20,7 +27,7 @@ function writeCapture(id,item,rows,notify){
   }
   const start=note.body.length
   const before=note.body+(note.body?(item.source?'\n\n---\n\n':'\n\n'):'')
-  note.body=before+part+(item.thought?'\n\n我的想法：'+item.thought.replace(/\r?\n/g,' '):'')
+  note.body=before+part+(item.thought?'\n\n我的想法：'+encodeThought(item.thought):'')
   if(item.source&&!rows(note.body).some(m=>m.index===before.length))throw Error('请先闭合正文代码块')
   note.time=Date.now();note.panelAppend=crypto.randomUUID()
   const raw=JSON.stringify(note)
@@ -80,7 +87,7 @@ function clipMetadata(item){
 }
 
 function suspectAnnotation(text){
- return /^(?:>[ \t]*)?(?:我的想法|我的批注|私人批注|个人批注|私人分析|个人分析|私人笔记)[ \t]*[：:]/m.test(text)
+ return /^(?:>[ \t]*)?(?:我的想法|想法续行|我的批注|私人批注|个人批注|私人分析|个人分析|私人笔记)[ \t]*[：:]/m.test(text)
 }
 
 // No disk reads or model calls here. Ranking never attaches a memory.

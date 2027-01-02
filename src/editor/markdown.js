@@ -232,7 +232,7 @@ const NoteFormat=(()=>{
  }
  return {parts,styled,alignment,renderItem,clean}
 })()
-  function renderMd(src) {
+  function renderMd(src,thoughts=false) {
     var lines = String(src || '').split('\n');
     var html = '', inCode = '', diagram=false, codeBuf = [], i, line, hm;
     const stack=[]
@@ -250,6 +250,12 @@ const NoteFormat=(()=>{
         continue
       }
       if (inCode) { codeBuf.push(line); continue; }
+      if(thoughts&&/^我的想法：.+/.test(line)){
+        const parts=[line.slice('我的想法：'.length)]
+        while(lines[i+1]?.startsWith('想法续行：'))parts.push(lines[++i].slice('想法续行：'.length))
+        html+='<details class="previewThought" open><summary>我的批注</summary>'+escHtml(parts.join('\n'))+'</details>'
+        continue
+      }
       const child=line.match(/^(子表 \d+)<!--child:([a-f0-9]{32}:\d+)-->$/)
       if(child){html+='<p data-child="'+child[2]+'">'+child[1]+'</p>';continue}
       const quoted=line.startsWith('>') && lines[i+1]?.startsWith('>')

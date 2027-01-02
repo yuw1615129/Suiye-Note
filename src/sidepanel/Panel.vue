@@ -23,12 +23,12 @@ declare function panelDialog(text:string):Promise<boolean>
 type State={
  focusMark?:{page:string,tabId:number,quote:string,reply:(ok:boolean)=>void},ready?:boolean,access?:string,materialLabel?:string,
  delivery?:{text:string,uid:string,sourceUrl:string,reply:(ok:boolean|string)=>void},sourcePos?:number,sourceUrl?:string,questionMaterial?:string,docMode?:boolean,floating?:boolean,undoPersonal?:boolean,undoable?:boolean,notes:{id:string,title:string}[],selected:string,pinned:boolean,
- cards:{text:string,annotate?:()=>void,ask?:()=>void,copy?:()=>void,link?:()=>void,remove?:()=>void,label?:string,url?:string,locate?:()=>Promise<void>}[],
+ cards:{text:string,annotate?:(erase?:boolean)=>void,ask?:()=>void,copy?:()=>void,link?:()=>void,remove?:()=>void,label?:string,url?:string,locate?:()=>Promise<void>}[],
  pending:{reason:string,host:string,label:string,onclick:()=>Promise<void>}[],count:string,status:string
 }
 declare const panelService:{
  readonly windowId:number|undefined
- markThought(item:Match):Promise<boolean|null>
+ markThought(item:Match,erase?:boolean):Promise<boolean|null>
  pageMatches(url:string):Match[]|null
  pageMatches(url:string,countOnly:true):number|null
  markContext(item:Match):{before:string,after:string}|null
@@ -254,13 +254,13 @@ async function focusMark(m:NonNullable<State['focusMark']>){
  else message.value='原文已变化或摘录已移除，请核对本页记录'
  return true
 }
-async function writeThought(item:Match){
+async function writeThought(item:Match,erase=false){
  if(draft.value&&draft.value.body!==editing.value){message.value='请先保存侧栏中的草稿';return}
  try{
-  const ok=await service.markThought(item)
+  const ok=await service.markThought(item,erase)
   if(ok===null)return
   await loadPage()
-  message.value=ok?'想法已保存':'摘录已变化，未写入。请核对最新内容。'
+  message.value=ok?(erase?'已删除想法，原文摘录已保留':'想法已保存'):'摘录已变化，未写入。请核对最新内容。'
  }catch(e){message.value=e instanceof Error&&e.message.includes('4000')?e.message:'写入失败，请检查存储空间'}
 }
 const liveMark=ref(true),autoMark=ref(false),prefReady=ref(false)
@@ -585,7 +585,7 @@ onUnmounted(()=>{
    <button v-for="filter in ['all','plain','thought']" :key="filter" :aria-pressed="thoughtFilter===filter" @click="thoughtFilter=filter">{{filter==='all'?'全部':filter==='plain'?'仅摘录':'有批注'}} {{cards.filter(c=>filter==='all'||!!c.thought===(filter==='thought')).length}}</button>
   </div>
   <div id="matches">
-   <article v-for="item in cards" v-show="thoughtFilter==='all'||!!item.thought===(thoughtFilter==='thought')" :key="item.id+':'+item.pos" tabindex="-1" :class="{markFocus:mark&&compact(item.text)===mark}"><strong>{{ item.title }}</strong><br>{{ item.text }}<details v-if="item.thought" open class="thoughtBody"><summary>我的想法</summary><p>{{item.thought}}</p></details>
+   <article v-for="item in cards" v-show="thoughtFilter==='all'||!!item.thought===(thoughtFilter==='thought')" :key="item.id+':'+item.pos" tabindex="-1" :class="{markFocus:mark&&compact(item.text)===mark}"><strong>{{ item.title }}</strong><br>{{ item.text }}<details v-if="item.thought" open class="thoughtBody"><summary>我的想法</summary><p>{{item.thought}}</p><button class="deleteThought" @click="writeThought(item,true)">删除想法</button></details>
    <button class="findOriginal" @click="restore('find',item)">定位原文</button><button class="markThought" @click="writeThought(item)">{{item.thought?"修改想法":"＋ 添加想法"}}</button></article>
   </div>
  </div>

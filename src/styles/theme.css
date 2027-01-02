@@ -84,7 +84,7 @@
 .promptBox .promptNaming input{width:auto}
 .promptBox [hidden]{display:none!important}
 
-.quickChat .quotesTray{flex:none;max-height:23vh;overflow:auto;resize:vertical;min-height:60px;padding:3px;box-sizing:border-box}
+.quickChat .quotesTray{flex:0 1 auto;max-height:23vh;overflow:auto;resize:vertical;min-height:60px;padding:3px;box-sizing:border-box}
 .quickChat .quotesTray article{background:#f6f4ff;border-left:3px solid #8062d8;border-radius:4px 10px 10px 4px;padding:6px 9px;font-size:13px;overflow-wrap:anywhere}
 .quotesTray article+article{margin-top:6px}
 .quickChat .quotesTray .chatChip{flex:1;min-width:80px;text-align:left;color:#513493;background:transparent;padding:3px}
